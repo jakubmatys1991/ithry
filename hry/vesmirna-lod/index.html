@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vesmírná loď</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #090d16;
+      color: #f8fafc;
+      font-family: system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 0.75rem;
+    }
+    canvas {
+      background: radial-gradient(circle at top, #172554, #090d16 75%);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      max-width: 100%;
+    }
+    .info {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      text-align: center;
+    }
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="hra" width="540" height="420"></canvas>
+  <div class="info" id="stav">Ovládání: šipky vlevo / vpravo · Skóre: 0</div>
+  <button id="restart" style="display: none;" onclick="resetHry()">Hrát znovu</button>
+
+  <script>
+    const canvas = document.getElementById('hra');
+    const ctx = canvas.getContext('2d');
+    const stavEl = document.getElementById('stav');
+    const restartBtn = document.getElementById('restart');
+
+    const klavesy = {};
+    window.addEventListener('keydown', e => klavesy[e.key] = true);
+    window.addEventListener('keyup', e => klavesy[e.key] = false);
+
+    let lod, prekazky, skore, konecHry, frameId;
+
+    function resetHry() {
+      cancelAnimationFrame(frameId);
+      lod = { x: canvas.width / 2 - 18, y: canvas.height - 46, sirka: 36, vyska: 24, rychlost: 5 };
+      prekazky = [];
+      skore = 0;
+      konecHry = false;
+      restartBtn.style.display = 'none';
+      smycka();
+    }
+
+    function pridejPrekazku() {
+      const velikost = 20 + Math.random() * 24;
+      prekazky.push({
+        x: Math.random() * (canvas.width - velikost),
+        y: -velikost,
+        velikost,
+        rychlost: 2.5 + Math.min(4.5, skore * 0.08)
+      });
+    }
+
+    function kolize(a, b) {
+      return (
+        a.x < b.x + b.velikost &&
+        a.x + a.sirka > b.x &&
+        a.y < b.y + b.velikost &&
+        a.y + a.vyska > b.y
+      );
+    }
+
+    function smycka() {
+      if (klavesy['ArrowLeft'] || klavesy['a'] || klavesy['A']) {
+        lod.x -= lod.rychlost;
+      }
+      if (klavesy['ArrowRight'] || klavesy['d'] || klavesy['D']) {
+        lod.x += lod.rychlost;
+      }
+
+      lod.x = Math.max(0, Math.min(canvas.width - lod.sirka, lod.x));
+
+      if (Math.random() < 0.035) {
+        pridejPrekazku();
+      }
+
+      for (const p of prekazky) {
+        p.y += p.rychlost;
+        if (kolize(lod, p)) {
+          konecHry = true;
+        }
+      }
+
+      prekazky = prekazky.filter(p => p.y < canvas.height + 50);
+
+      if (!konecHry) {
+        skore++;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Vesmírná loď (trojúhelník)
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(lod.x + lod.sirka / 2, lod.y);
+      ctx.lineTo(lod.x + lod.sirka, lod.y + lod.vyska);
+      ctx.lineTo(lod.x, lod.y + lod.vyska);
+      ctx.closePath();
+      ctx.fill();
+
+      // Překážky
+      ctx.fillStyle = '#f97316';
+      for (const p of prekazky) {
+        ctx.fillRect(p.x, p.y, p.velikost, p.velikost);
+      }
+
+      const body = Math.floor(skore / 10);
+      stavEl.textContent = konecHry
+        ? `Konec hry! Finální skóre: ${body}`
+        : `Ovládání: šipky vlevo / vpravo · Skóre: ${body}`;
+
+      if (konecHry) {
+        restartBtn.style.display = 'inline-block';
+        return;
+      }
+
+      frameId = requestAnimationFrame(smycka);
+    }
+
+    resetHry();
+  </script>
+</body>
+</html>
