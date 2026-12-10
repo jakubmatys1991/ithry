@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hra – ithry.cz</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 1000px; margin: 1.5rem auto; padding: 0 1rem; background: #f8fafc; color: #0f172a; }
+    .horni-lista { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
+    iframe { width: 100%; height: 600px; border: 1px solid #cbd5e1; border-radius: 12px; background: #000; }
+    button, a.zpet { padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid #cbd5e1; background: white; text-decoration: none; color: inherit; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="horni-lista">
+    <a class="zpet" href="/">← Zpět na všechny hry</a>
+    <div>
+      <button onclick="kopirovatOdkaz()">Zkopírovat odkaz</button>
+      <button onclick="document.getElementById('platno').requestFullscreen()">Celá obrazovka</button>
+    </div>
+  </div>
+
+  <h1 id="nazev">Načítám hru...</h1>
+  <p id="popis"></p>
+  <iframe id="platno" src="" allowfullscreen></iframe>
+
+  <script>
+    async function init() {
+      const slug = new URLSearchParams(window.location.search).get('h');
+      const res = await fetch('hry.json');
+      const hry = await res.json();
+      const hra = hry.find(h => h.slug === slug);
+
+      if (!hra) {
+        document.getElementById('nazev').textContent = 'Hra nebyla nalezena';
+        return;
+      }
+
+      document.title = `${hra.nazev} – ithry.cz`;
+      document.getElementById('nazev').textContent = hra.nazev;
+      document.getElementById('popis').textContent = hra.popis;
+      document.getElementById('platno').src = hra.cesta;
+    }
+
+    function kopirovatOdkaz() {
+      navigator.clipboard.writeText(window.location.href);
+      alert('Odkaz na hru byl zkopírován!');
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+[
+  {
+    "slug": "vesmirna-lod",
+    "nazev": "Vesmírná loď",
+    "kategorie": "Akční",
+    "popis": "Vyhýbej se asteroidům v jednoduché canvas arkádě.",
+    "cesta": "hry/vesmirna-lod/index.html"
+  },
+
+]

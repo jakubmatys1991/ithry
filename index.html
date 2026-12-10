@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ithry.cz – Katalog webových her pro učitele ICT</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; background: #f8fafc; color: #0f172a; }
+    .filtry { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 1.5rem 0; }
+    button { padding: 0.5rem 1rem; border: 1px solid #cbd5e1; background: white; border-radius: 999px; cursor: pointer; }
+    button.aktivni { background: #0f172a; color: white; border-color: #0f172a; }
+    .mrizka { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+    .karta { background: white; padding: 1.25rem; border-radius: 12px; border: 1px solid #e2e8f0; display: flex; flex-direction: column; justify-content: space-between; }
+    .stitek { font-size: 0.75rem; background: #e2e8f0; padding: 0.2rem 0.6rem; border-radius: 6px; display: inline-block; width: fit-content; }
+    .tlacitko { display: inline-block; margin-top: 1rem; text-align: center; background: #2563eb; color: white; text-decoration: none; padding: 0.6rem 1rem; border-radius: 8px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>ithry.cz</h1>
+  <p>Jednoduché webové hry rovnou v prohlížeči.</p>
+
+  <div class="filtry" id="filtry"></div>
+  <div class="mrizka" id="seznam-her"></div>
+
+  <script>
+    let vsechnyHry = [];
+
+    async function nacistHry() {
+      const res = await fetch('hry.json');
+      vsechnyHry = await res.json();
+      vykreslitFiltry();
+      vykreslitHry('Vše');
+    }
+
+    function vykreslitFiltry() {
+      const kategorie = ['Vše', ...new Set(vsechnyHry.map(h => h.kategorie))];
+      const box = document.getElementById('filtry');
+      box.innerHTML = kategorie.map((kat, i) =>
+        `<button class="${i === 0 ? 'aktivni' : ''}" onclick="vybratKategorii('${kat}', this)">${kat}</button>`
+      ).join('');
+    }
+
+    function vybratKategorii(kat, tlacitko) {
+      document.querySelectorAll('#filtry button').forEach(b => b.classList.remove('aktivni'));
+      tlacitko.classList.add('aktivni');
+      vykreslitHry(kat);
+    }
+
+    function vykreslitHry(kategorie) {
+      const filtrovane = kategorie === 'Vše'
+        ? vsechnyHry
+        : vsechnyHry.filter(h => h.kategorie === kategorie);
+
+      document.getElementById('seznam-her').innerHTML = filtrovane.map(hra => `
+        <article class="karta">
+          <div>
+            <span class="stitek">${hra.kategorie}</span>
+            <h2>${hra.nazev}</h2>
+            <p>${hra.popis}</p>
+          </div>
+          <a class="tlacitko" href="hra.html?h=${encodeURIComponent(hra.slug)}">Hrát hru</a>
+        </article>
+      `).join('');
+    }
+
+    nacistHry();
+  </script>
+</body>
+</html>
