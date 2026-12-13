@@ -180,6 +180,13 @@
       font-weight: 600;
     }
     .tlacitko:hover { background: #1d4ed8; }
+    .chyba {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 1rem;
+      border-radius: 10px;
+    }
   </style>
 </head>
 <body>
@@ -211,11 +218,31 @@
       autor: 'Vše'
     };
 
+    function bezpecnyText(text) {
+      return String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     async function nacistHry() {
-      const res = await fetch('hry.json');
-      vsechnyHry = await res.json();
-      vykreslitVsechnyFiltry();
-      vykreslitHry();
+      const kontejner = document.getElementById('seznam-her');
+      try {
+        const res = await fetch('hry.json', { cache: 'no-store' });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} při načítání hry.json`);
+        }
+        const data = await res.json();
+        if (!Array.isArray(data)) {
+          throw new Error('hry.json musí obsahovat pole [...]');
+        }
+        vsechnyHry = data;
+        vykreslitVsechnyFiltry();
+        vykreslitHry();
+      } catch (err) {
+        kontejner.innerHTML = `<div class="chyba"><strong>Nepodařilo se načíst katalog:</strong> ${bezpecnyText(err.message)}</div>`;
+      }
     }
 
     function ziskejUnikatniHodnoty(klic) {
@@ -228,18 +255,19 @@
     function vykreslitJedenFiltr(elementId, popisek, klic, pridatReset = false) {
       const hodnoty = ziskejUnikatniHodnoty(klic);
       const box = document.getElementById(elementId);
+      if (!box) return;
 
       const tlacitka = hodnoty.map(val => {
         const aktivni = vybrano[klic] === val ? 'aktivni' : '';
         const bezpecneVal = val.replace(/'/g, "\\'");
-        return `<button class="${aktivni}" onclick="nastavFiltr('${klic}', '${bezpecneVal}')">${val}</button>`;
+        return `<button type="button" class="${aktivni}" onclick="nastavFiltr('${klic}', '${bezpecneVal}')">${bezpecnyText(val)}</button>`;
       }).join('');
 
       const resetHtml = pridatReset
-        ? `<button class="reset-btn" onclick="resetFiltry()">Zrušit filtry</button>`
+        ? `<button type="button" class="reset-btn" onclick="resetFiltry()">Zrušit filtry</button>`
         : '';
 
-      box.innerHTML = `<span class="filtr-popisek">${popisek}:</span>${tlacitka}${resetHtml}`;
+      box.innerHTML = `<span class="filtr-popisek">${bezpecnyText(popisek)}:</span>${tlacitka}${resetHtml}`;
     }
 
     function vykreslitVsechnyFiltry() {
@@ -282,23 +310,23 @@
 
       kontejner.innerHTML = filtrovane.map(hra => {
         const stitky = [];
-        if (hra.kategorie) stitky.push(`<span class="stitek">${hra.kategorie}</span>`);
-        if (hra.predmet) stitky.push(`<span class="stitek stitek-predmet">${hra.predmet}</span>`);
-        if (hra.trida) stitky.push(`<span class="stitek stitek-trida">${hra.trida}</span>`);
+        if (hra.kategorie) stitky.push(`<span class="stitek">${bezpecnyText(hra.kategorie)}</span>`);
+        if (hra.predmet) stitky.push(`<span class="stitek stitek-predmet">${bezpecnyText(hra.predmet)}</span>`);
+        if (hra.trida) stitky.push(`<span class="stitek stitek-trida">${bezpecnyText(hra.trida)}</span>`);
 
         const autorHtml = typeof hra.autor === 'string' && hra.autor.trim() !== ''
-          ? `<div class="autor">Autor: ${hra.autor}</div>`
+          ? `<div class="autor">Autor: ${bezpecnyText(hra.autor)}</div>`
           : '';
 
         return `
           <article class="karta">
             <div>
               <div class="stitky">${stitky.join('')}</div>
-              <h2>${hra.nazev}</h2>
-              <p>${hra.popis}</p>
+              <h2>${bezpecnyText(hra.nazev)}</h2>
+              <p>${bezpecnyText(hra.popis)}</p>
               ${autorHtml}
             </div>
-            <a class="tlacitko" href="hra.html?h=${encodeURIComponent(hra.slug)}">Hrát hru</a>
+            <a class="tlacitko" href="hra.html?h=${encodeURIComponent(hra.slug ?? '')}">Hrát hru</a>
           </article>
         `;
       }).join('');
