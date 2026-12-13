@@ -17,13 +17,31 @@
     "popis" : "Odpověz na všech 20 otázek vlastivědy páté třídy.",
     "cesta" : "hry/vlastiveda/kviz-patetridy.html"
 },
+     {
+    "slug": "mys",
+    "nazev" : "Hrátky s myší",
+    "kategorie": "práce s PC",
+    "trida" : "4. ročník",
+    "predmet": "Informatika",
+    "popis" : "Zkompletuj všechny levely a procvič práci s myší",
+    "cesta" : "hry/mys2/index.html"
+},
     {
     "slug": "mys2",
     "nazev" : "Hrátky s myší 2",
     "kategorie": "práce s PC",
     "trida" : "4. ročník",
     "predmet": "Informatika",
-    "popis" : "Zkompletuj všechny levely a procvič práci s myší",
-    "cesta" : "hry/mys2/index.html"
+    "popis" : "Zkompletuj všechny levely a procvič práci s myší 2",
+    "cesta" : "hry/mys/index.html"
+},
+    {
+    "slug": "klavesnice",
+    "nazev" : "Hrátky s klávesnicí",
+    "kategorie": "práce s PC",
+    "trida" : "4. ročník",
+    "predmet": "Informatika",
+    "popis" : "Procvičuj psaní na klávesnici a získávej body",
+    "cesta" : "hry/klavesnice/index.html"
 }
 ]
