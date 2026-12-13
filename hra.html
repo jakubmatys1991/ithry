@@ -166,6 +166,7 @@
     <div class="horni-lista">
       <a class="zpet" href="/">← Zpět na všechny hry</a>
       <div class="akce">
+        <button id="btn-kopirovat" type="button" onclick="kopirovatOdkaz()">Zkopírovat odkaz</button>
         <button id="btn-max-okno" type="button" onclick="prepnoutMaxOkno()">Max okno</button>
         <button type="button" onclick="document.getElementById('platno').requestFullscreen()">Celá obrazovka</button>
       </div>
@@ -198,6 +199,20 @@
       document.getElementById('nazev').textContent = hra.nazev;
       document.getElementById('popis').textContent = hra.popis;
       document.getElementById('platno').src = hra.cesta;
+    }
+
+    async function kopirovatOdkaz() {
+      const btn = document.getElementById('btn-kopirovat');
+      const puvodniText = btn.textContent;
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        btn.textContent = 'Zkopírováno!';
+      } catch {
+        prompt('Zkopírujte odkaz na hru:', window.location.href);
+      }
+      setTimeout(() => {
+        btn.textContent = puvodniText;
+      }, 1500);
     }
 
     function prepnoutMaxOkno() {
