@@ -10,10 +10,20 @@
   },
 {
     "slug": "vlastiveda",
+    "predmet": "vlastivěda",
     "nazev" : "Vlastivědný kvíz",
     "kategorie": "vědomostní",
     "trida" : "5. ročník",
     "popis" : "Odpověz na všech 20 otázek vlastivědy páté třídy.",
+    "cesta" : "hry/vlastiveda/kviz-patetridy.html"
+},
+    {
+    "slug": "mys2",
+    "nazev" : "Hrátky s myší 2",
+    "kategorie": "práce s PC",
+    "trida" : "4. ročník",
+    "predmet": "Informatika",
+    "popis" : "Zkompletuj všechny levely a procvič práci s myší",
     "cesta" : "hry/vlastiveda/kviz-patetridy.html"
 }
 ]
