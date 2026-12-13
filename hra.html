@@ -17,22 +17,24 @@
     }
     main {
       width: 100%;
-      max-width: 1000px;
+      max-width: min(1440px, 98vw);
       margin: 0 auto;
-      padding: 0 1rem;
+      padding: 0 0.75rem;
       flex: 1;
+      display: flex;
+      flex-direction: column;
     }
 
     /* Header & Footer */
     .site-header {
       background: #ffffff;
       border-bottom: 1px solid #e2e8f0;
-      margin-bottom: 1.5rem;
+      margin-bottom: 0.75rem;
     }
     .header-inner {
-      max-width: 1000px;
+      max-width: min(1440px, 98vw);
       margin: 0 auto;
-      padding: 0.9rem 1rem;
+      padding: 0.65rem 0.75rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -41,20 +43,20 @@
     }
     .brand {
       font-weight: 700;
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       text-decoration: none;
       color: #0f172a;
     }
     .main-nav {
       display: flex;
-      gap: 1rem;
+      gap: 0.85rem;
       flex-wrap: wrap;
     }
     .main-nav a {
       text-decoration: none;
       color: #334155;
       font-weight: 500;
-      padding: 0.3rem 0.5rem;
+      padding: 0.25rem 0.45rem;
       border-radius: 6px;
     }
     .main-nav a:hover {
@@ -63,23 +65,23 @@
     }
 
     .site-footer {
-      margin-top: 3rem;
+      margin-top: 1.5rem;
       background: #ffffff;
       border-top: 1px solid #e2e8f0;
       color: #475569;
-      font-size: 0.9rem;
+      font-size: 0.875rem;
     }
     .footer-inner {
-      max-width: 1000px;
+      max-width: min(1440px, 98vw);
       margin: 0 auto;
-      padding: 1.5rem 1rem;
+      padding: 1rem 0.75rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 1rem;
       flex-wrap: wrap;
     }
-    .footer-inner p { margin: 0.25rem 0 0; }
+    .footer-inner p { margin: 0.2rem 0 0; }
     .footer-contact {
       display: flex;
       gap: 1.25rem;
@@ -90,40 +92,71 @@
       text-decoration: none;
     }
 
-    /* Herní rám */
+    /* Herní lišta a plátno */
     .horni-lista {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 1rem;
-      margin-bottom: 1rem;
+      gap: 0.75rem;
+      margin-bottom: 0.6rem;
     }
+    .herni-hlavicka {
+      display: flex;
+      align-items: baseline;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.6rem;
+    }
+    h1 { margin: 0; font-size: 1.35rem; }
+    #popis { margin: 0; color: #475569; font-size: 0.92rem; }
+
     .akce {
       display: flex;
       gap: 0.5rem;
       flex-wrap: wrap;
     }
-    h1 { margin: 0 0 0.4rem; }
-    #popis { margin: 0 0 1rem; color: #334155; }
     iframe {
       width: 100%;
-      height: 600px;
+      flex: 1 1 auto;
+      min-height: 480px;
+      height: clamp(480px, 76vh, 920px);
       border: 1px solid #cbd5e1;
       border-radius: 12px;
       background: #000000;
+      display: block;
     }
     button, a.zpet {
-      padding: 0.5rem 1rem;
+      padding: 0.45rem 0.85rem;
       border-radius: 8px;
       border: 1px solid #cbd5e1;
       background: #ffffff;
       text-decoration: none;
       color: #0f172a;
       cursor: pointer;
-      font-size: 0.9rem;
+      font-size: 0.875rem;
     }
     button:hover, a.zpet:hover { background: #f1f5f9; }
+
+    /* Režim max okna v rámci stránky */
+    body.max-okno .site-header,
+    body.max-okno .site-footer,
+    body.max-okno .herni-hlavicka {
+      display: none;
+    }
+    body.max-okno main {
+      max-width: 100vw;
+      width: 100vw;
+      padding: 0.4rem;
+    }
+    body.max-okno .horni-lista {
+      margin-bottom: 0.4rem;
+    }
+    body.max-okno iframe {
+      height: calc(100vh - 3.6rem);
+      min-height: 300px;
+      border-radius: 8px;
+    }
   </style>
 </head>
 <body>
@@ -133,13 +166,16 @@
     <div class="horni-lista">
       <a class="zpet" href="/">← Zpět na všechny hry</a>
       <div class="akce">
-        <button onclick="kopirovatOdkaz()">Zkopírovat odkaz</button>
-        <button onclick="document.getElementById('platno').requestFullscreen()">Celá obrazovka</button>
+        <button id="btn-max-okno" type="button" onclick="prepnoutMaxOkno()">Max okno</button>
+        <button type="button" onclick="document.getElementById('platno').requestFullscreen()">Celá obrazovka</button>
       </div>
     </div>
 
-    <h1 id="nazev">Načítám hru...</h1>
-    <p id="popis"></p>
+    <div class="herni-hlavicka">
+      <h1 id="nazev">Načítám hru...</h1>
+      <p id="popis"></p>
+    </div>
+
     <iframe id="platno" src="" allowfullscreen></iframe>
   </main>
 
@@ -164,9 +200,10 @@
       document.getElementById('platno').src = hra.cesta;
     }
 
-    function kopirovatOdkaz() {
-      navigator.clipboard.writeText(window.location.href);
-      alert('Odkaz na hru byl zkopírován!');
+    function prepnoutMaxOkno() {
+      const aktivni = document.body.classList.toggle('max-okno');
+      const btn = document.getElementById('btn-max-okno');
+      btn.textContent = aktivni ? 'Normální okno' : 'Max okno';
     }
 
     init();
