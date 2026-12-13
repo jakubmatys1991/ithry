@@ -1,0 +1,3483 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sýrová výprava</title>
+    <style>
+        /* ZÁKLADNÍ NASTAVENÍ A PROMĚNNÉ */
+        :root {
+            --bg-main: #FFFBEB;
+            --bg-panel: #FFFFFF;
+            --primary: #F59E0B;
+            --primary-dark: #D97706;
+            --secondary: #10B981;
+            --secondary-dark: #059669;
+            --accent: #3B82F6;
+            --accent-dark: #2563EB;
+            --danger: #EF4444;
+            --text-main: #1F2937;
+            --text-muted: #6B7280;
+            --border-color: #FDE68A;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-main);
+            background-image: radial-gradient(#FDE68A 2px, transparent 2px);
+            background-size: 32px 32px;
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* HORNÍ LIŠTA */
+        header {
+            background-color: var(--bg-panel);
+            border-bottom: 4px solid var(--border-color);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+            z-index: 20;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--primary-dark);
+        }
+
+        .brand-icon {
+            font-size: 2rem;
+            animation: bounce 2s infinite;
+        }
+
+        .task-banner {
+            flex: 1;
+            min-width: 280px;
+            background: #FEF3C7;
+            border: 2px solid #F59E0B;
+            border-radius: 16px;
+            padding: 10px 20px;
+            text-align: center;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #92400E;
+            box-shadow: inset 0 2px 4px rgba(255,255,255,0.6);
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .badge {
+            background: #F3F4F6;
+            border: 2px solid #E5E7EB;
+            padding: 8px 16px;
+            border-radius: 14px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge.score {
+            background: #ECFDF5;
+            border-color: #A7F3D0;
+            color: #065F46;
+        }
+
+        button.btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-bottom: 4px solid var(--primary-dark);
+            border-radius: 14px;
+            padding: 10px 18px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        button.btn:hover {
+            filter: brightness(1.05);
+            transform: translateY(-1px);
+        }
+
+        button.btn:active {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+
+        button.btn-secondary {
+            background: var(--accent);
+            border-bottom-color: var(--accent-dark);
+        }
+
+        button.btn-neutral {
+            background: #6B7280;
+            border-bottom-color: #4B5563;
+        }
+
+        button.btn-success {
+            background: var(--secondary);
+            border-bottom-color: var(--secondary-dark);
+            font-size: 1.35rem;
+            padding: 14px 32px;
+        }
+
+        /* HLAVNÍ HERNÍ PLOCHA */
+        main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #game-board {
+            width: 100%;
+            max-width: 1050px;
+            height: 100%;
+            max-height: 680px;
+            background: var(--bg-panel);
+            border-radius: 28px;
+            border: 5px solid #FCD34D;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* UKAZATEL POSTUPU V LEVELU */
+        .progress-bar-container {
+            width: 100%;
+            height: 10px;
+            background: #F3F4F6;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #F59E0B, #10B981);
+            transition: width 0.3s ease;
+        }
+
+        #play-area {
+            flex: 1;
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* HERNÍ OBJEKTY */
+        .game-item {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s;
+            border-radius: 20px;
+        }
+
+        .game-item:hover {
+            transform: scale(1.08);
+        }
+
+        .game-item:active {
+            transform: scale(0.94);
+        }
+
+        .item-label {
+            font-size: 1.1rem;
+            font-weight: 800;
+            background: rgba(255,255,255,0.9);
+            padding: 2px 10px;
+            border-radius: 10px;
+            margin-top: 4px;
+            border: 2px solid #E5E7EB;
+        }
+
+        /* ANIMACE */
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px) rotate(-5deg); }
+            40% { transform: translateX(10px) rotate(5deg); }
+            60% { transform: translateX(-8px); }
+            80% { transform: translateX(8px); }
+        }
+
+        .shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .pop-in {
+            animation: popIn 0.3s ease-out forwards;
+        }
+
+        /* EFEKT KLIKNUTÍ */
+        .click-ripple {
+            position: fixed;
+            pointer-events: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 4px solid var(--primary);
+            transform: translate(-50%, -50%) scale(0.2);
+            animation: rippleAnim 0.45s ease-out forwards;
+            z-index: 999;
+        }
+
+        .click-ripple.right {
+            border-color: var(--accent);
+        }
+
+        @keyframes rippleAnim {
+            to {
+                transform: translate(-50%, -50%) scale(1.8);
+                opacity: 0;
+            }
+        }
+
+        /* MODÁLNÍ OKNA (VÍTĚZSTVÍ A MAPA LEVELŮ) */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(31, 41, 55, 0.65);
+            backdrop-filter: blur(4px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 28px;
+            border: 5px solid #FCD34D;
+            padding: 32px;
+            max-width: 820px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            animation: popIn 0.3s ease-out;
+        }
+
+        .modal h2 {
+            font-size: 2.2rem;
+            margin: 0 0 12px 0;
+            color: var(--primary-dark);
+        }
+
+        .modal p {
+            font-size: 1.3rem;
+            color: var(--text-muted);
+            margin-bottom: 24px;
+        }
+
+        /* MAPA LEVELŮ */
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+            gap: 12px;
+            margin-top: 20px;
+            margin-bottom: 24px;
+        }
+
+        .level-btn {
+            aspect-ratio: 1;
+            border-radius: 16px;
+            border: 3px solid #E5E7EB;
+            background: #F9FAFB;
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--text-main);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s;
+        }
+
+        .level-btn:hover {
+            transform: scale(1.08);
+            border-color: var(--primary);
+        }
+
+        .level-btn.completed {
+            background: #ECFDF5;
+            border-color: #10B981;
+            color: #065F46;
+        }
+
+        .level-btn.current {
+            background: #FEF3C7;
+            border-color: #F59E0B;
+            color: #92400E;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3);
+        }
+
+        /* SPECIÁLNÍ KOMPONENTY PRO LEVELY */
+        .scroll-box {
+            width: 340px;
+            height: 400px;
+            overflow-y: auto;
+            border: 4px solid #CBD5E1;
+            border-radius: 20px;
+            background: #F8FAFC;
+            padding: 16px;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.06);
+        }
+
+        .scroll-box::-webkit-scrollbar {
+            width: 18px;
+        }
+
+        .scroll-box::-webkit-scrollbar-track {
+            background: #E2E8F0;
+            border-radius: 10px;
+        }
+
+        .scroll-box::-webkit-scrollbar-thumb {
+            background: #94A3B8;
+            border-radius: 10px;
+            border: 3px solid #E2E8F0;
+        }
+
+        .scroll-item {
+            background: white;
+            border: 2px solid #E2E8F0;
+            border-radius: 14px;
+            padding: 14px 18px;
+            margin-bottom: 12px;
+            font-size: 1.25rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: transform 0.1s, border-color 0.15s;
+        }
+
+        .scroll-item:hover {
+            border-color: var(--accent);
+            transform: translateX(4px);
+        }
+
+        .scroll-item.found {
+            background: #DCFCE7;
+            border-color: #22C55E;
+            color: #166534;
+        }
+
+        /* DRAG & DROP ZÓNY */
+        .drop-zone {
+            border: 4px dashed #94A3B8;
+            border-radius: 24px;
+            background: #F8FAFC;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .drop-zone.highlight {
+            border-color: var(--secondary);
+            background: #ECFDF5;
+            transform: scale(1.03);
+        }
+
+        /* POSUVNÍKY (SLIDERS) */
+        .custom-slider-wrapper {
+            background: #F8FAFC;
+            border: 3px solid #E2E8F0;
+            border-radius: 20px;
+            padding: 20px 28px;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        input[type="range"].game-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 24px;
+            border-radius: 12px;
+            background: #E2E8F0;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"].game-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: 4px solid white;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            cursor: grab;
+        }
+
+        input[type="range"].game-slider::-webkit-slider-thumb:active {
+            cursor: grabbing;
+            transform: scale(1.1);
+        }
+
+        /* KONFETY */
+        .confetti {
+            position: fixed;
+            width: 12px;
+            height: 12px;
+            top: -20px;
+            z-index: 200;
+            pointer-events: none;
+            animation: fall linear forwards;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(105vh) rotate(720deg);
+            }
+        }
+
+        /* POMOCNÁ TŘÍDA PRO FLEX CENTROVÁNÍ */
+        .center-layout {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .row-layout {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 28px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <!-- HORNÍ LIŠTA -->
+    <header>
+        <div class="brand">
+            <span class="brand-icon">🐭</span>
+            <span>Sýrová výprava</span>
+        </div>
+
+        <div class="task-banner" id="task-text">
+            Načítám úkol...
+        </div>
+
+        <div class="controls">
+            <div class="badge" id="level-indicator">Level 1 / 50</div>
+            <div class="badge score">🧀 <span id="score-value">0</span></div>
+            <button class="btn btn-secondary" onclick="openMap()" title="Výběr levelu">🗺️ Mapa</button>
+            <button class="btn btn-neutral" onclick="restartLevel()" title="Zkusit level znovu">🔄 Znovu</button>
+            <button class="btn btn-neutral" id="sound-btn" onclick="toggleSound()" title="Zvuk">🔊</button>
+        </div>
+    </header>
+
+    <!-- HLAVNÍ HERNÍ PLOCHA -->
+    <main>
+        <div id="game-board">
+            <div class="progress-bar-container">
+                <div class="progress-bar-fill" id="level-progress"></div>
+            </div>
+            <div id="play-area"></div>
+        </div>
+    </main>
+
+    <!-- MODÁLNÍ OKNO PO SPLNĚNÍ LEVELU -->
+    <div class="overlay" id="win-overlay">
+        <div class="modal">
+            <div style="font-size: 4.5rem; margin-bottom: 10px;">🎉🧀🎉</div>
+            <h2 id="win-title">Skvělá práce!</h2>
+            <p id="win-subtitle">Level byl úspěšně splněn.</p>
+            <button class="btn btn-success" id="next-level-btn" onclick="nextLevel()">Další level ➡️</button>
+        </div>
+    </div>
+
+    <!-- MODÁLNÍ OKNO PRO MAPU LEVELŮ -->
+    <div class="overlay" id="map-overlay">
+        <div class="modal">
+            <h2>🗺️ Mapa výpravy (50 levelů)</h2>
+            <p>Klikni na libovolný level a vyzkoušej si ho!</p>
+            <div class="level-grid" id="level-grid"></div>
+            <button class="btn btn-neutral" onclick="closeMap()">Zavřít mapu</button>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           ZVUKOVÝ ENGINE (Web Audio API - bez externích souborů)
+           ========================================================================== */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } else if (type === 'right') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(420, now);
+                    osc.frequency.exponentialRampToValueAtTime(680, now + 0.12);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+                } else if (type === 'error') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.linearRampToValueAtTime(110, now + 0.22);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                } else if (type === 'win') {
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.frequency.setValueAtTime(freq, now + idx * 0.09);
+                        g.gain.setValueAtTime(0.2, now + idx * 0.09);
+                        g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.09 + 0.25);
+                        o.start(now + idx * 0.09);
+                        o.stop(now + idx * 0.09 + 0.25);
+                    });
+                }
+            } catch (e) {
+                // Zvuk není podporován nebo blokován
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        /* ==========================================================================
+           VIZUÁLNÍ EFEKT KLIKNUTÍ
+           ========================================================================== */
+        window.addEventListener('mousedown', (e) => {
+            const ripple = document.createElement('div');
+            ripple.className = 'click-ripple' + (e.button === 2 ? ' right' : '');
+            ripple.style.left = e.clientX + 'px';
+            ripple.style.top = e.clientY + 'px';
+            document.body.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 460);
+        });
+
+        /* ==========================================================================
+           GLOBÁLNÍ STAV HRY
+           ========================================================================== */
+        const TOTAL_LEVELS = 50;
+        let currentLevel = 1;
+        let score = 0;
+        let completedLevels = new Set();
+        let activeCleanup = null; // Funkce pro vyčištění intervalů/listenerů při změně levelu
+        let levelCompletedLock = false;
+
+        const playArea = document.getElementById('play-area');
+        const taskText = document.getElementById('task-text');
+        const levelIndicator = document.getElementById('level-indicator');
+        const scoreValue = document.getElementById('score-value');
+        const levelProgress = document.getElementById('level-progress');
+
+        function setProgress(current, total) {
+            const pct = Math.min(100, Math.max(0, (current / total) * 100));
+            levelProgress.style.width = pct + '%';
+        }
+
+        function addScore(points) {
+            score = Math.max(0, score + points);
+            scoreValue.textContent = score;
+        }
+
+        function triggerError(el) {
+            playSound('error');
+            if (el) {
+                el.classList.remove('shake');
+                void el.offsetWidth;
+                el.classList.add('shake');
+            }
+        }
+
+        function completeLevel() {
+            if (levelCompletedLock) return;
+            levelCompletedLock = true;
+            setProgress(1, 1);
+            playSound('win');
+            addScore(10);
+            completedLevels.add(currentLevel);
+            spawnConfetti();
+
+            const winTitle = document.getElementById('win-title');
+            const winSubtitle = document.getElementById('win-subtitle');
+            const nextBtn = document.getElementById('next-level-btn');
+
+            if (currentLevel === TOTAL_LEVELS) {
+                winTitle.textContent = '🏆 Jsi absolutní mistr myši! 🏆';
+                winSubtitle.textContent = `Dokončil jsi všech 50 levelů Sýrové výpravy se skóre ${score} sýrů!`;
+                nextBtn.textContent = 'Hrát znovu od Levelu 1 🔄';
+            } else {
+                winTitle.textContent = `Level ${currentLevel} splněn!`;
+                winSubtitle.textContent = 'Výborně! Jdeme na další výzvu.';
+                nextBtn.textContent = 'Další level ➡️';
+            }
+
+            setTimeout(() => {
+                document.getElementById('win-overlay').classList.add('active');
+            }, 350);
+        }
+
+        function nextLevel() {
+            document.getElementById('win-overlay').classList.remove('active');
+            if (currentLevel >= TOTAL_LEVELS) {
+                loadLevel(1);
+            } else {
+                loadLevel(currentLevel + 1);
+            }
+        }
+
+        function restartLevel() {
+            document.getElementById('win-overlay').classList.remove('active');
+            loadLevel(currentLevel);
+        }
+
+        /* ==========================================================================
+           MAPA LEVELŮ A KONFETY
+           ========================================================================== */
+        function openMap() {
+            const grid = document.getElementById('level-grid');
+            grid.innerHTML = '';
+            for (let i = 1; i <= TOTAL_LEVELS; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'level-btn';
+                if (completedLevels.has(i)) btn.classList.add('completed');
+                if (i === currentLevel) btn.classList.add('current');
+                btn.innerHTML = `<span>${i}</span><span style="font-size:0.85rem;">${completedLevels.has(i) ? '🧀' : '•'}</span>`;
+                btn.onclick = () => {
+                    closeMap();
+                    loadLevel(i);
+                };
+                grid.appendChild(btn);
+            }
+            document.getElementById('map-overlay').classList.add('active');
+        }
+
+        function closeMap() {
+            document.getElementById('map-overlay').classList.remove('active');
+        }
+
+        function spawnConfetti() {
+            const colors = ['#F59E0B', '#10B981', '#3B82F6', '#EC4899', '#8B5CF6'];
+            for (let i = 0; i < 45; i++) {
+                const conf = document.createElement('div');
+                conf.className = 'confetti';
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.borderRadius = Math.random() > 0.5 ? '50%' : '3px';
+                conf.style.animationDuration = (1.5 + Math.random() * 1.5) + 's';
+                document.body.appendChild(conf);
+                setTimeout(() => conf.remove(), 3100);
+            }
+        }
+
+        /* ==========================================================================
+           POMOCNÉ FUNKCE PRO ROZMÍSTĚNÍ PRVKŮ BEZ PŘEKRYVŮ
+           ========================================================================== */
+        function getRandomPositions(count, itemSize, padding = 40) {
+            const areaW = playArea.clientWidth || 960;
+            const areaH = playArea.clientHeight || 580;
+            const positions = [];
+
+            for (let i = 0; i < count; i++) {
+                let placed = false;
+                let attempts = 0;
+                while (!placed && attempts < 200) {
+                    attempts++;
+                    const x = padding + Math.random() * Math.max(20, areaW - itemSize - padding * 2);
+                    const y = padding + Math.random() * Math.max(20, areaH - itemSize - padding * 2);
+
+                    let overlap = false;
+                    for (const p of positions) {
+                        const dist = Math.hypot(p.x - x, p.y - y);
+                        if (dist < itemSize * 1.15) {
+                            overlap = true;
+                            break;
+                        }
+                    }
+                    if (!overlap) {
+                        positions.push({ x, y });
+                        placed = true;
+                    }
+                }
+                if (!placed) {
+                    positions.push({
+                        x: padding + (i * 75) % Math.max(100, areaW - itemSize - padding),
+                        y: padding + Math.floor((i * 75) / Math.max(100, areaW - itemSize)) * 85
+                    });
+                }
+            }
+            return positions;
+        }
+
+        /* ==========================================================================
+           DEFINICE VŠECH 50 LEVELŮ
+           ========================================================================== */
+        function loadLevel(lvl) {
+            if (activeCleanup) {
+                activeCleanup();
+                activeCleanup = null;
+            }
+            levelCompletedLock = false;
+            currentLevel = lvl;
+            levelIndicator.textContent = `Level ${lvl} / ${TOTAL_LEVELS}`;
+            setProgress(0, 1);
+            playArea.innerHTML = '';
+
+            // FÁZE 1: KLIKÁNÍ LEVÝM TLAČÍTKEM (Levely 1–7)
+            if (lvl === 1) setupClickTargets({ count: 1, size: 140, emoji: '🧀', task: 'Klikni levým tlačítkem na velký kousek sýra!' });
+            else if (lvl === 2) setupClickTargets({ count: 3, size: 110, emoji: '🧀', task: 'Posbírej všechny 3 velké kousky sýra!' });
+            else if (lvl === 3) setupClickTargets({ count: 5, size: 80, emoji: '🧀', task: 'Klikni na všech 5 menších sýrů!' });
+            else if (lvl === 4) setupOrderedClickLevel();
+            else if (lvl === 5) setupFilterClickLevel();
+            else if (lvl === 6) setupWhackAMoleLevel();
+            else if (lvl === 7) setupClickTargets({ count: 8, size: 54, emoji: '⭐', task: 'Najdi a klikni na 8 malých hvězdiček!' });
+
+            // FÁZE 2: DVOJKLIK (Levely 8–13)
+            else if (lvl === 8) setupDblClickTargets({ count: 1, size: 140, closedEmoji: '🧰', openEmoji: '💎', task: 'Dvojklikem (2× rychle levým tlačítkem) otevři truhlu!' });
+            else if (lvl === 9) setupDblClickTargets({ count: 3, size: 110, closedEmoji: '🧰', openEmoji: '💰', task: 'Dvojklikem otevři všechny 3 truhly!' });
+            else if (lvl === 10) setupDblClickTargets({ count: 4, size: 95, closedEmoji: '🧊', openEmoji: '🧀', task: 'Dvojklikem rozbij 4 ledové kostky se sýrem!' });
+            else if (lvl === 11) setupDblClickTargets({ count: 5, size: 75, closedEmoji: '🔒', openEmoji: '🔓', task: 'Dvojklikem odemkni všech 5 zámků!' });
+            else if (lvl === 12) setupSingleVsDoubleClickLevel();
+            else if (lvl === 13) setupDblClickTargets({ count: 6, size: 65, closedEmoji: '😴', openEmoji: '🐭', task: 'Dvojklikem probuď 6 spících myšek!' });
+
+            // FÁZE 3: PRAVÉ TLAČÍTKO MYŠI (Levely 14–19)
+            else if (lvl === 14) setupRightClickTargets({ count: 1, size: 140, closedEmoji: '🎩', openEmoji: '🐰', task: 'Klikni PRAVÝM tlačítkem myši na kouzelný klobouk!' });
+            else if (lvl === 15) setupRightClickTargets({ count: 3, size: 110, closedEmoji: '🚪', openEmoji: '✨', task: 'Pravým tlačítkem odemkni 3 tajné dveře!' });
+            else if (lvl === 16) setupRightClickTargets({ count: 4, size: 90, closedEmoji: '🪤', openEmoji: '🛡️', task: 'Pravým tlačítkem zneškodni 4 pastičky!' });
+            else if (lvl === 17) setupLeftVsRightLevel({ leftCount: 3, rightCount: 3, leftEmoji: '🧀', rightEmoji: '🪨', size: 85, task: 'Levým tlačítkem seber 3 sýry, PRAVÝM odstraň 3 kameny!' });
+            else if (lvl === 18) setupRotatePuzzleLevel();
+            else if (lvl === 19) setupLeftVsRightLevel({ leftCount: 4, rightCount: 4, leftEmoji: '⭐', rightEmoji: '🌙', size: 64, task: 'Rychlá výzva: Levým klikni na 4 hvězdy, PRAVÝM na 4 měsíce!' });
+
+            // FÁZE 4: KOLEČKO MYŠI / SCROLLOVÁNÍ (Levely 20–25)
+            else if (lvl === 20) setupScrollBottomLevel();
+            else if (lvl === 21) setupScrollFindAnimalLevel();
+            else if (lvl === 22) setupScrollMultiSelectLevel();
+            else if (lvl === 23) setupDualScrollLevel();
+            else if (lvl === 24) setupWheelBalloonLevel();
+            else if (lvl === 25) setupElevatorScrollLevel();
+
+            // FÁZE 5: PŘETAHOVÁNÍ A BLUDIŠTĚ (Levely 26–34)
+            else if (lvl === 26) setupDragCheeseToHoleLevel();
+            else if (lvl === 27) setupShapeSorterLevel();
+            else if (lvl === 28) setupSortingBasketsLevel();
+            else if (lvl === 29) setupPuzzleDragLevel();
+            else if (lvl === 30) setupPearlsToChestLevel();
+            else if (lvl === 31) setupMazeDragLevel(1);
+            else if (lvl === 32) setupMazeDragLevel(2);
+            else if (lvl === 33) setupMazeDragLevel(3);
+            else if (lvl === 34) setupMazeDragLevel(4);
+
+            // FÁZE 6: POSUVNÍKY / SLIDERY (Levely 35–39)
+            else if (lvl === 35) setupSingleSliderLevel();
+            else if (lvl === 36) setupTripleSliderLevel();
+            else if (lvl === 37) setupRgbMixerLevel(18);
+            else if (lvl === 38) setupRgbMixerLevel(9);
+            else if (lvl === 39) setupRocketPanelLevel();
+
+            // FÁZE 7: POSUN PO ČÁŘE A KRESLENÍ (Levely 40–50)
+            else if (lvl === 40) setupPathTraceLevel('straight', 54, 'Táhni myší se stisknutým tlačítkem po rovné cestě od startu do cíle!');
+            else if (lvl === 41) setupPathTraceLevel('wave', 44, 'Táhni myší po vlnovce od startu do cíle – nevyjeď z cesty!');
+            else if (lvl === 42) setupPathTraceLevel('zigzag', 34, 'Opatrně! Táhni myší po úzké klikaté cestě až do cíle.');
+            else if (lvl === 43) setupAdvancedDrawLevel('tripleWave', 'Obkresli tažením myši velkou vlnovku se třemi oblouky od startu až do cíle!');
+            else if (lvl === 44) setupAdvancedDrawLevel('mountainCrown', 'Obkresli lomenou čáru tvořící horský hřeben s 5 ostrými vrcholy!');
+            else if (lvl === 45) setupAdvancedDrawLevel('figureEight', 'Obkresli plynulou smyčku ve tvaru osmičky od startu až do cíle!');
+            else if (lvl === 46) setupAdvancedDrawLevel('lightningStar', 'Obkresli klikatou dráhu blesku se 7 ostrými úhly různými směry!');
+            else if (lvl === 47) setupAdvancedDrawLevel('comboBridgeHouse', 'Obkresli kombinovanou trasu: špičatou střechu domečku i navazující obloukový most!');
+            else if (lvl === 48) setupConnectLinesLevel();
+            else if (lvl === 49) setupDrawShapesLevel();
+            else if (lvl === 50) setupGrandFinaleLevel();
+        }
+
+        /* ==========================================================================
+           IMPLEMENTACE JEDNOTLIVÝCH HERNÍCH MECHANIK
+           ========================================================================== */
+
+        // 1, 2, 3, 7: Klikání levým tlačítkem na cíle
+        function setupClickTargets({ count, size, emoji, task }) {
+            taskText.textContent = task;
+            let collected = 0;
+            const positions = getRandomPositions(count, size);
+
+            positions.forEach((pos) => {
+                const el = document.createElement('div');
+                el.className = 'game-item pop-in';
+                el.style.left = pos.x + 'px';
+                el.style.top = pos.y + 'px';
+                el.style.width = size + 'px';
+                el.style.height = size + 'px';
+                el.style.fontSize = (size * 0.72) + 'px';
+                el.textContent = emoji;
+
+                el.addEventListener('mousedown', (e) => {
+                    if (e.button !== 0 || el.dataset.done) return;
+                    el.dataset.done = 'true';
+                    playSound('click');
+                    addScore(1);
+                    el.style.transform = 'scale(0)';
+                    el.style.opacity = '0';
+                    collected++;
+                    setProgress(collected, count);
+                    if (collected >= count) completeLevel();
+                });
+
+                playArea.appendChild(el);
+            });
+        }
+
+        // 4: Klikání v pořadí 1 až 5
+        function setupOrderedClickLevel() {
+            const count = 5;
+            taskText.textContent = 'Klikni na bubliny s čísly postupně od 1 do 5!';
+            let nextNum = 1;
+            const size = 96;
+            const positions = getRandomPositions(count, size);
+
+            positions.forEach((pos, idx) => {
+                const num = idx + 1;
+                const el = document.createElement('div');
+                el.className = 'game-item pop-in';
+                el.style.left = pos.x + 'px';
+                el.style.top = pos.y + 'px';
+                el.style.width = size + 'px';
+                el.style.height = size + 'px';
+                el.style.borderRadius = '50%';
+                el.style.background = '#EFF6FF';
+                el.style.border = '4px solid #3B82F6';
+                el.style.fontSize = '2.4rem';
+                el.style.fontWeight = '900';
+                el.style.color = '#1D4ED8';
+                el.textContent = num;
+
+                el.addEventListener('mousedown', (e) => {
+                    if (e.button !== 0 || el.dataset.done) return;
+                    if (num === nextNum) {
+                        el.dataset.done = 'true';
+                        playSound('click');
+                        addScore(1);
+                        el.style.background = '#DCFCE7';
+                        el.style.borderColor = '#10B981';
+                        el.style.color = '#065F46';
+                        el.style.transform = 'scale(0.9)';
+                        setProgress(nextNum, count);
+                        nextNum++;
+                        if (nextNum > count) completeLevel();
+                    } else {
+                        triggerError(el);
+                    }
+                });
+
+                playArea.appendChild(el);
+            });
+        }
+
+        // 5: Výběr správných položek (sýry ano, muchomůrky ne)
+        function setupFilterClickLevel() {
+            const goodCount = 5;
+            const badCount = 4;
+            taskText.textContent = 'Klikni pouze na 5 kousků sýra 🧀 – na muchomůrky 🍄 neklikej!';
+            let collected = 0;
+            const size = 86;
+            const positions = getRandomPositions(goodCount + badCount, size);
+
+            positions.forEach((pos, idx) => {
+                const isGood = idx < goodCount;
+                const el = document.createElement('div');
+                el.className = 'game-item pop-in';
+                el.style.left = pos.x + 'px';
+                el.style.top = pos.y + 'px';
+                el.style.width = size + 'px';
+                el.style.height = size + 'px';
+                el.style.fontSize = '3.6rem';
+                el.textContent = isGood ? '🧀' : '🍄';
+
+                el.addEventListener('mousedown', (e) => {
+                    if (e.button !== 0 || el.dataset.done) return;
+                    if (isGood) {
+                        el.dataset.done = 'true';
+                        playSound('click');
+                        addScore(1);
+                        el.style.transform = 'scale(0)';
+                        el.style.opacity = '0';
+                        collected++;
+                        setProgress(collected, goodCount);
+                        if (collected >= goodCount) completeLevel();
+                    } else {
+                        triggerError(el);
+                    }
+                });
+
+                playArea.appendChild(el);
+            });
+        }
+
+        // 6: Chytání krtků / hlav
+        function setupWhackAMoleLevel() {
+            const target = 6;
+            taskText.textContent = 'Šestkrát klikni myší na vykukující hlavy!';
+            let caught = 0;
+            const size = 95;
+
+            const mole = document.createElement('div');
+            mole.className = 'game-item';
+            mole.style.width = size + 'px';
+            mole.style.height = size + 'px';
+            mole.style.fontSize = '4.2rem';
+            mole.textContent = '🐹';
+            playArea.appendChild(mole);
+
+            function moveMole() {
+                const pos = getRandomPositions(1, size, 50)[0];
+                mole.style.left = pos.x + 'px';
+                mole.style.top = pos.y + 'px';
+            }
+
+            moveMole();
+            const timer = setInterval(moveMole, 1450);
+            activeCleanup = () => clearInterval(timer);
+
+            mole.addEventListener('mousedown', (e) => {
+                if (e.button !== 0 || levelCompletedLock) return;
+                playSound('click');
+                addScore(1);
+                caught++;
+                setProgress(caught, target);
+                if (caught >= target) {
+                    clearInterval(timer);
+                    completeLevel();
+                } else {
+                    moveMole();
+                }
+            });
+        }
+
+        // 8, 9, 10, 11, 13: Dvojklik na objekty
+        function setupDblClickTargets({ count, size, closedEmoji, openEmoji, task }) {
+            taskText.textContent = task;
+            let opened = 0;
+            const positions = getRandomPositions(count, size);
+
+            positions.forEach((pos) => {
+                const el = document.createElement('div');
+                el.className = 'game-item pop-in';
+                el.style.left = pos.x + 'px';
+                el.style.top = pos.y + 'px';
+                el.style.width = size + 'px';
+                el.style.height = size + 'px';
+                el.style.fontSize = (size * 0.7) + 'px';
+                el.style.background = '#FEF3C7';
+                el.style.border = '3px solid #F59E0B';
+                el.textContent = closedEmoji;
+
+                el.addEventListener('dblclick', (e) => {
+                    if (el.dataset.done) return;
+                    el.dataset.done = 'true';
+                    playSound('click');
+                    addScore(2);
+                    el.textContent = openEmoji;
+                    el.style.background = '#DCFCE7';
+                    el.style.borderColor = '#10B981';
+                    opened++;
+                    setProgress(opened, count);
+                    if (opened >= count) completeLevel();
+                });
+
+                playArea.appendChild(el);
+            });
+        }
+
+        // 12: Rozlišení jednoduchý klik vs. dvojklik
+        function setupSingleVsDoubleClickLevel() {
+            taskText.textContent = 'Na 3 balónky 🎈 klikni JEDNOU, na 3 dárky 🎁 klikni DVAKRÁT (dvojklik)!';
+            let doneCount = 0;
+            const total = 6;
+            const size = 96;
+            const positions = getRandomPositions(total, size);
+
+            positions.forEach((pos, idx) => {
+                const isGift = idx >= 3;
+                const el = document.createElement('div');
+                el.className = 'game-item pop-in';
+                el.style.left = pos.x + 'px';
+                el.style.top = pos.y + 'px';
+                el.style.width = size + 'px';
+                el.style.height = size + 'px';
+                el.style.fontSize = '3.6rem';
+                el.style.background = isGift ? '#EFF6FF' : '#FEF2F2';
+                el.style.border = `3px solid ${isGift ? '#3B82F6' : '#EF4444'}`;
+                el.textContent = isGift ? '🎁' : '🎈';
+
+                if (!isGift) {
+                    el.addEventListener('click', () => {
+                        if (el.dataset.done) return;
+                        el.dataset.done = 'true';
+                        playSound('click');
+                        addScore(1);
+                        el.textContent = '💥';
+                        el.style.opacity = '0.35';
+                        doneCount++;
+                        setProgress(doneCount, total);
+                        if (doneCount >= total) completeLevel();
+                    });
+                } else {
+                    el.addEventListener('dblclick', () => {
+                        if (el.dataset.done) return;
+                        el.dataset.done = 'true';
+                        playSound('click');
+                        addScore(2);
+                        el.textContent = '🧸';
+                        el.style.background = '#DCFCE7';
+                        el.style.borderColor = '#10B981';
+                        doneCount++;
+                        setProgress(doneCount, total);
+                        if (doneCount >= total) completeLevel();
+                    });
+                }
+
+                playArea.appendChild(el);
+            });
+        }
+
+        // 14, 15, 16: Klikání pravým tlačítkem
+        function setupRightClickTargets({ count, size, closedEmoji, openEmoji, task }) {
+            taskText.textContent = task;
+            let done = 0;
+            const positions = getRandomPositions(count, size);
+
+            positions.forEach((pos) => {
+                const el = document.createElement('div');
+                el.className = 'game-item pop-in';
+                el.style.left = pos.x + 'px';
+                el.style.top = pos.y + 'px';
+                el.style.width = size + 'px';
+                el.style.height = size + 'px';
+                el.style.fontSize = (size * 0.7) + 'px';
+                el.style.background = '#EFF6FF';
+                el.style.border = '3px solid #3B82F6';
+                el.textContent = closedEmoji;
+
+                el.addEventListener('mousedown', (e) => {
+                    if (el.dataset.done) return;
+                    if (e.button === 2) {
+                        el.dataset.done = 'true';
+                        playSound('right');
+                        addScore(2);
+                        el.textContent = openEmoji;
+                        el.style.background = '#DCFCE7';
+                        el.style.borderColor = '#10B981';
+                        done++;
+                        setProgress(done, count);
+                        if (done >= count) completeLevel();
+                    } else if (e.button === 0) {
+                        triggerError(el);
+                    }
+                });
+
+                playArea.appendChild(el);
+            });
+        }
+
+        // 17, 19: Kombinace levé vs. pravé tlačítko
+        function setupLeftVsRightLevel({ leftCount, rightCount, leftEmoji, rightEmoji, size, task }) {
+            taskText.textContent = task;
+            const total = leftCount + rightCount;
+            let done = 0;
+            const positions = getRandomPositions(total, size);
+
+            positions.forEach((pos, idx) => {
+                const isRight = idx >= leftCount;
+                const el = document.createElement('div');
+                el.className = 'game-item pop-in';
+                el.style.left = pos.x + 'px';
+                el.style.top = pos.y + 'px';
+                el.style.width = size + 'px';
+                el.style.height = size + 'px';
+                el.style.fontSize = (size * 0.68) + 'px';
+                el.style.background = isRight ? '#EFF6FF' : '#FEF3C7';
+                el.style.border = `3px solid ${isRight ? '#3B82F6' : '#F59E0B'}`;
+                el.textContent = isRight ? rightEmoji : leftEmoji;
+
+                el.addEventListener('mousedown', (e) => {
+                    if (el.dataset.done) return;
+                    const expectedBtn = isRight ? 2 : 0;
+                    if (e.button === expectedBtn) {
+                        el.dataset.done = 'true';
+                        playSound(isRight ? 'right' : 'click');
+                        addScore(2);
+                        el.style.transform = 'scale(0)';
+                        el.style.opacity = '0';
+                        done++;
+                        setProgress(done, total);
+                        if (done >= total) completeLevel();
+                    } else {
+                        triggerError(el);
+                    }
+                });
+
+                playArea.appendChild(el);
+            });
+        }
+
+        // 18: Otáčení šipek pravým tlačítkem
+        function setupRotatePuzzleLevel() {
+            taskText.textContent = 'Klikáním PRAVÝM tlačítkem otoč všechny 4 šipky tak, aby mířily NAHORU ⬆️!';
+            const initialAngles = [90, 180, 270, 90];
+            let solvedCount = 0;
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'center-layout';
+            const row = document.createElement('div');
+            row.className = 'row-layout';
+
+            initialAngles.forEach((startAngle) => {
+                let angle = startAngle;
+                const box = document.createElement('div');
+                box.className = 'game-item';
+                box.style.position = 'relative';
+                box.style.width = '120px';
+                box.style.height = '120px';
+                box.style.fontSize = '4.2rem';
+                box.style.background = '#EFF6FF';
+                box.style.border = '4px solid #3B82F6';
+
+                const arrowIcon = document.createElement('span');
+                arrowIcon.textContent = '⬆️';
+                arrowIcon.style.display = 'inline-block';
+                arrowIcon.style.transition = 'transform 0.2s ease';
+                arrowIcon.style.transform = `rotate(${angle}deg)`;
+                box.appendChild(arrowIcon);
+
+                box.addEventListener('mousedown', (e) => {
+                    if (e.button === 2) {
+                        playSound('right');
+                        const wasSolved = (angle % 360 === 0);
+                        angle = (angle + 90) % 360;
+                        arrowIcon.style.transform = `rotate(${angle}deg)`;
+                        const isSolved = (angle === 0);
+
+                        if (!wasSolved && isSolved) {
+                            solvedCount++;
+                            box.style.background = '#DCFCE7';
+                            box.style.borderColor = '#10B981';
+                        } else if (wasSolved && !isSolved) {
+                            solvedCount--;
+                            box.style.background = '#EFF6FF';
+                            box.style.borderColor = '#3B82F6';
+                        }
+                        setProgress(solvedCount, initialAngles.length);
+                        if (solvedCount === initialAngles.length) completeLevel();
+                    } else if (e.button === 0) {
+                        triggerError(box);
+                    }
+                });
+
+                row.appendChild(box);
+            });
+
+            wrapper.appendChild(row);
+            playArea.appendChild(wrapper);
+        }
+
+        // 20: Kolečko myši - sjet dolů na konec seznamu
+        function setupScrollBottomLevel() {
+            taskText.textContent = 'Otoč kolečkem myši dolů až na konec seznamu a klikni na zlatý sýr!';
+            const wrapper = document.createElement('div');
+            wrapper.className = 'center-layout';
+
+            const box = document.createElement('div');
+            box.className = 'scroll-box';
+            box.style.width = '420px';
+
+            const items = [
+                '1. Kousek chleba 🍞', '2. Jablíčko 🍎', '3. Mrkvička 🥕',
+                '4. Lískový oříšek 🌰', '5. Kukuřice 🌽', '6. Slunečnicové semínko 🌻',
+                '7. Jahoda 🍓', '8. Hruška 🍐', '9. Borůvka 🫐',
+                '10. Malina 🍇', '11. Třešně 🍒', '12. Banán 🍌'
+            ];
+
+            items.forEach(text => {
+                const div = document.createElement('div');
+                div.className = 'scroll-item';
+                div.textContent = text;
+                div.onclick = () => triggerError(div);
+                box.appendChild(div);
+            });
+
+            const goal = document.createElement('div');
+            goal.className = 'scroll-item';
+            goal.style.background = '#FEF3C7';
+            goal.style.borderColor = '#F59E0B';
+            goal.innerHTML = '<span>13. Zlatý sýr pro myšku!</span><span>🧀</span>';
+            goal.onclick = () => {
+                playSound('click');
+                completeLevel();
+            };
+            box.appendChild(goal);
+
+            box.addEventListener('scroll', () => {
+                const maxScroll = box.scrollHeight - box.clientHeight;
+                setProgress(box.scrollTop, maxScroll);
+            });
+
+            wrapper.appendChild(box);
+            playArea.appendChild(wrapper);
+        }
+
+        // 21: Kolečko myši - najít konkrétní položku v delším seznamu
+        function setupScrollFindAnimalLevel() {
+            taskText.textContent = 'Pomocí kolečka myši najdi v seznamu ukrytého JEŽKA 🦔 a klikni na něj!';
+            const wrapper = document.createElement('div');
+            wrapper.className = 'center-layout';
+
+            const box = document.createElement('div');
+            box.className = 'scroll-box';
+            box.style.width = '440px';
+
+            const animals = [
+                '🐶 Pejsek', '🐱 Kočička', '🐰 Králíček', '🦊 Liška', '🐻 Medvěd',
+                '🐼 Panda', '🐨 Koala', '🐯 Tygr', '🦁 Lvíček', '🐮 Kravička',
+                '🐷 Prasátko', '🐸 Žabička', '🐵 Opička', '🐔 Slepička', '🐧 Tučňák',
+                '🦔 Ježek', '🦉 Sovička', '🦆 Kachnička', '🐢 Želvička', '🐬 Delfín',
+                '🦋 Motýlek', '🐝 Včelička', '🐞 Beruška', '🐿️ Veverka'
+            ];
+
+            animals.forEach((name, i) => {
+                const div = document.createElement('div');
+                div.className = 'scroll-item';
+                div.innerHTML = `<span>${i + 1}. ${name}</span>`;
+                if (name.includes('Ježek')) {
+                    div.onclick = () => {
+                        playSound('click');
+                        div.classList.add('found');
+                        completeLevel();
+                    };
+                } else {
+                    div.onclick = () => triggerError(div);
+                }
+                box.appendChild(div);
+            });
+
+            wrapper.appendChild(box);
+            playArea.appendChild(wrapper);
+        }
+
+        // 22: Kolečko myši - vybrat 3 položky v dlouhém nákupním seznamu
+        function setupScrollMultiSelectLevel() {
+            taskText.textContent = 'Posouvej seznam kolečkem myši a klikni na všechny 3 SÝRY 🧀!';
+            const wrapper = document.createElement('div');
+            wrapper.className = 'center-layout';
+
+            const box = document.createElement('div');
+            box.className = 'scroll-box';
+            box.style.width = '440px';
+
+            let found = 0;
+            const totalItems = 26;
+            const cheeseIndices = new Set([4, 14, 23]);
+
+            for (let i = 1; i <= totalItems; i++) {
+                const isCheese = cheeseIndices.has(i);
+                const div = document.createElement('div');
+                div.className = 'scroll-item';
+                div.innerHTML = isCheese
+                    ? `<span>Položka #${i} – Lahodný sýr</span><span>🧀</span>`
+                    : `<span>Položka #${i} – Obyčejný kámen</span><span>🪨</span>`;
+
+                div.onclick = () => {
+                    if (div.dataset.done) return;
+                    if (isCheese) {
+                        div.dataset.done = 'true';
+                        div.classList.add('found');
+                        playSound('click');
+                        addScore(2);
+                        found++;
+                        setProgress(found, 3);
+                        if (found >= 3) completeLevel();
+                    } else {
+                        triggerError(div);
+                    }
+                };
+                box.appendChild(div);
+            }
+
+            wrapper.appendChild(box);
+            playArea.appendChild(wrapper);
+        }
+
+        // 23: Dva seznamy vedle sebe
+        function setupDualScrollLevel() {
+            taskText.textContent = 'V levém seznamu najdi KLÍČ 🗝️ a v pravém seznamu TRUHLIČKU 🧰!';
+            const wrapper = document.createElement('div');
+            wrapper.className = 'center-layout';
+            const row = document.createElement('div');
+            row.className = 'row-layout';
+
+            let keyFound = false;
+            let chestFound = false;
+
+            function createList(targetIdx, targetText, targetEmoji, onFind) {
+                const box = document.createElement('div');
+                box.className = 'scroll-box';
+                for (let i = 1; i <= 22; i++) {
+                    const div = document.createElement('div');
+                    div.className = 'scroll-item';
+                    const isTarget = i === targetIdx;
+                    div.innerHTML = isTarget
+                        ? `<span>${i}. ${targetText}</span><span>${targetEmoji}</span>`
+                        : `<span>${i}. Prázdná krabice</span><span>📦</span>`;
+                    div.onclick = () => {
+                        if (isTarget) {
+                            if (div.dataset.done) return;
+                            div.dataset.done = 'true';
+                            div.classList.add('found');
+                            playSound('click');
+                            onFind();
+                        } else {
+                            triggerError(div);
+                        }
+                    };
+                    box.appendChild(div);
+                }
+                return box;
+            }
+
+            const leftList = createList(17, 'Zlatý klíč', '🗝️', () => {
+                keyFound = true;
+                setProgress((keyFound ? 1 : 0) + (chestFound ? 1 : 0), 2);
+                if (keyFound && chestFound) completeLevel();
+            });
+
+            const rightList = createList(19, 'Tajná truhlička', '🧰', () => {
+                chestFound = true;
+                setProgress((keyFound ? 1 : 0) + (chestFound ? 1 : 0), 2);
+                if (keyFound && chestFound) completeLevel();
+            });
+
+            row.appendChild(leftList);
+            row.appendChild(rightList);
+            wrapper.appendChild(row);
+            playArea.appendChild(wrapper);
+        }
+
+        // 24: Nafukování balónku kolečkem myši
+        function setupWheelBalloonLevel() {
+            taskText.textContent = 'Najeď myší na balónek a otáčej kolečkem NAHORU, dokud se nenafoukne na 100 %!';
+            let size = 70;
+            const targetSize = 260;
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'center-layout';
+
+            const balloon = document.createElement('div');
+            balloon.style.width = size + 'px';
+            balloon.style.height = size + 'px';
+            balloon.style.borderRadius = '50%';
+            balloon.style.background = 'radial-gradient(circle at 30% 30%, #FCA5A5, #EF4444)';
+            balloon.style.display = 'flex';
+            balloon.style.alignItems = 'center';
+            balloon.style.justifyContent = 'center';
+            balloon.style.color = 'white';
+            balloon.style.fontWeight = '900';
+            balloon.style.fontSize = '1.5rem';
+            balloon.style.boxShadow = '0 12px 24px rgba(239,68,68,0.3)';
+            balloon.style.transition = 'width 0.1s, height 0.1s';
+            balloon.textContent = '0 %';
+
+            const onWheel = (e) => {
+                e.preventDefault();
+                if (levelCompletedLock) return;
+                if (e.deltaY < 0) {
+                    size = Math.min(targetSize, size + 14);
+                } else {
+                    size = Math.max(70, size - 10);
+                }
+                balloon.style.width = size + 'px';
+                balloon.style.height = size + 'px';
+                const pct = Math.round(((size - 70) / (targetSize - 70)) * 100);
+                balloon.textContent = pct + ' %';
+                setProgress(pct, 100);
+
+                if (size >= targetSize) {
+                    completeLevel();
+                }
+            };
+
+            playArea.addEventListener('wheel', onWheel, { passive: false });
+            activeCleanup = () => playArea.removeEventListener('wheel', onWheel);
+
+            wrapper.appendChild(balloon);
+            playArea.appendChild(wrapper);
+        }
+
+        // 25: Výtah pro myšku řízený kolečkem myši
+        function setupElevatorScrollLevel() {
+            taskText.textContent = 'Otáčej kolečkem myši a dovez výtah s myškou přesně do 7. patra k sýru!';
+            let floor = 1;
+            const targetFloor = 7;
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'center-layout';
+
+            const shaft = document.createElement('div');
+            shaft.style.width = '320px';
+            shaft.style.height = '440px';
+            shaft.style.border = '4px solid #94A3B8';
+            shaft.style.borderRadius = '20px';
+            shaft.style.background = '#F8FAFC';
+            shaft.style.display = 'flex';
+            shaft.style.flexDirection = 'column-reverse';
+            shaft.style.padding = '10px';
+            shaft.style.gap = '6px';
+
+            const floorEls = [];
+            for (let f = 1; f <= 8; f++) {
+                const row = document.createElement('div');
+                row.style.flex = '1';
+                row.style.borderRadius = '12px';
+                row.style.border = '2px solid #E2E8F0';
+                row.style.display = 'flex';
+                row.style.alignItems = 'center';
+                row.style.justifyContent = 'space-between';
+                row.style.padding = '0 16px';
+                row.style.fontWeight = '800';
+                row.style.fontSize = '1.2rem';
+                row.style.background = f === targetFloor ? '#FEF3C7' : 'white';
+                row.innerHTML = `<span>${f}. patro</span><span class="cabin"></span><span>${f === targetFloor ? '🧀' : ''}</span>`;
+                shaft.appendChild(row);
+                floorEls[f] = row;
+            }
+
+            let holdTimer = null;
+
+            function renderElevator() {
+                for (let f = 1; f <= 8; f++) {
+                    floorEls[f].querySelector('.cabin').textContent = (f === floor) ? '🛗🐭' : '';
+                    floorEls[f].style.borderColor = (f === floor) ? '#3B82F6' : '#E2E8F0';
+                }
+                setProgress(floor === targetFloor ? 1 : 0, 1);
+
+                clearTimeout(holdTimer);
+                if (floor === targetFloor) {
+                    holdTimer = setTimeout(() => completeLevel(), 550);
+                }
+            }
+
+            renderElevator();
+
+            const onWheel = (e) => {
+                e.preventDefault();
+                if (levelCompletedLock) return;
+                if (e.deltaY < 0 && floor < 8) floor++;
+                else if (e.deltaY > 0 && floor > 1) floor--;
+                playSound('click');
+                renderElevator();
+            };
+
+            playArea.addEventListener('wheel', onWheel, { passive: false });
+            activeCleanup = () => {
+                playArea.removeEventListener('wheel', onWheel);
+                clearTimeout(holdTimer);
+            };
+
+            wrapper.appendChild(shaft);
+            playArea.appendChild(wrapper);
+        }
+
+        /* ==========================================================================
+           POMOCNÉ FUNKCE PRO DRAG & DROP (Tahání myší)
+           ========================================================================== */
+        function makeDraggable(el, { onDragStart, onDragMove, onDragEnd }) {
+            let isDragging = false;
+            let offsetX = 0;
+            let offsetY = 0;
+            const startLeft = el.style.left;
+            const startTop = el.style.top;
+
+            const onMouseDown = (e) => {
+                if (e.button !== 0 || levelCompletedLock || el.dataset.locked) return;
+                isDragging = true;
+                const rect = el.getBoundingClientRect();
+                offsetX = e.clientX - rect.left;
+                offsetY = e.clientY - rect.top;
+                el.style.zIndex = '50';
+                el.style.cursor = 'grabbing';
+                if (onDragStart) onDragStart(el);
+            };
+
+            const onMouseMove = (e) => {
+                if (!isDragging) return;
+                const areaRect = playArea.getBoundingClientRect();
+                let x = e.clientX - areaRect.left - offsetX;
+                let y = e.clientY - areaRect.top - offsetY;
+                x = Math.max(0, Math.min(areaRect.width - el.offsetWidth, x));
+                y = Math.max(0, Math.min(areaRect.height - el.offsetHeight, y));
+                el.style.left = x + 'px';
+                el.style.top = y + 'px';
+                if (onDragMove) onDragMove(el, x, y);
+            };
+
+            const onMouseUp = () => {
+                if (!isDragging) return;
+                isDragging = false;
+                el.style.zIndex = '10';
+                el.style.cursor = 'grab';
+                if (onDragEnd) {
+                    const accepted = onDragEnd(el);
+                    if (!accepted) {
+                        el.style.left = startLeft;
+                        el.style.top = startTop;
+                    }
+                }
+            };
+
+            el.addEventListener('mousedown', onMouseDown);
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('mouseup', onMouseUp);
+
+            return () => {
+                window.removeEventListener('mousemove', onMouseMove);
+                window.removeEventListener('mouseup', onMouseUp);
+            };
+        }
+
+        function isOverlapping(el1, el2, tolerance = 20) {
+            const r1 = el1.getBoundingClientRect();
+            const r2 = el2.getBoundingClientRect();
+            const c1x = r1.left + r1.width / 2;
+            const c1y = r1.top + r1.height / 2;
+            return (
+                c1x >= r2.left - tolerance &&
+                c1x <= r2.right + tolerance &&
+                c1y >= r2.top - tolerance &&
+                c1y <= r2.bottom + tolerance
+            );
+        }
+
+        // 26: Přetáhni sýr do myší díry
+        function setupDragCheeseToHoleLevel() {
+            taskText.textContent = 'Chyť levým tlačítkem sýr, drž tlačítko a přetáhni ho k myšce!';
+
+            const hole = document.createElement('div');
+            hole.className = 'drop-zone';
+            hole.style.position = 'absolute';
+            hole.style.right = '120px';
+            hole.style.top = '50%';
+            hole.style.transform = 'translateY(-50%)';
+            hole.style.width = '180px';
+            hole.style.height = '180px';
+            hole.innerHTML = '<span style="font-size:4.5rem;">🐭</span><span class="item-label">Myší domeček</span>';
+            playArea.appendChild(hole);
+
+            const cheese = document.createElement('div');
+            cheese.className = 'game-item';
+            cheese.style.left = '140px';
+            cheese.style.top = '220px';
+            cheese.style.width = '110px';
+            cheese.style.height = '110px';
+            cheese.style.fontSize = '4.5rem';
+            cheese.style.cursor = 'grab';
+            cheese.textContent = '🧀';
+            playArea.appendChild(cheese);
+
+            activeCleanup = makeDraggable(cheese, {
+                onDragMove: () => {
+                    hole.classList.toggle('highlight', isOverlapping(cheese, hole));
+                },
+                onDragEnd: () => {
+                    hole.classList.remove('highlight');
+                    if (isOverlapping(cheese, hole)) {
+                        playSound('click');
+                        cheese.style.display = 'none';
+                        completeLevel();
+                        return true;
+                    }
+                    return false;
+                }
+            });
+        }
+
+        // 27: Vkládačka tvarů (kruh, čtverec, trojúhelník)
+        function setupShapeSorterLevel() {
+            taskText.textContent = 'Přetáhni každý barevný tvar do správného otvoru!';
+            const shapes = [
+                { id: 'circle', label: 'Kruh', borderRadius: '50%', color: '#EF4444' },
+                { id: 'square', label: 'Čtverec', borderRadius: '14px', color: '#3B82F6' },
+                { id: 'diamond', label: 'Kosočtverec', borderRadius: '14px', color: '#10B981', rotate: '45deg' }
+            ];
+
+            let placed = 0;
+            const cleanups = [];
+
+            shapes.forEach((s, idx) => {
+                // Cílový otvor vpravo
+                const slot = document.createElement('div');
+                slot.className = 'drop-zone';
+                slot.style.position = 'absolute';
+                slot.style.right = '150px';
+                slot.style.top = (70 + idx * 165) + 'px';
+                slot.style.width = '110px';
+                slot.style.height = '110px';
+                slot.style.borderRadius = s.borderRadius;
+                if (s.rotate) slot.style.transform = `rotate(${s.rotate})`;
+                playArea.appendChild(slot);
+
+                // Přetahovatelný tvar vlevo
+                const item = document.createElement('div');
+                item.className = 'game-item';
+                item.style.left = '150px';
+                item.style.top = (70 + (2 - idx) * 165) + 'px';
+                item.style.width = '100px';
+                item.style.height = '100px';
+                item.style.borderRadius = s.borderRadius;
+                item.style.background = s.color;
+                item.style.cursor = 'grab';
+                if (s.rotate) item.style.transform = `rotate(${s.rotate})`;
+                playArea.appendChild(item);
+
+                cleanups.push(makeDraggable(item, {
+                    onDragMove: () => slot.classList.toggle('highlight', isOverlapping(item, slot)),
+                    onDragEnd: () => {
+                        slot.classList.remove('highlight');
+                        if (isOverlapping(item, slot)) {
+                            item.dataset.locked = 'true';
+                            const areaRect = playArea.getBoundingClientRect();
+                            const slotRect = slot.getBoundingClientRect();
+                            item.style.right = 'auto';
+                            item.style.left = (slotRect.left - areaRect.left + (slotRect.width - item.offsetWidth) / 2) + 'px';
+                            item.style.top = (slotRect.top - areaRect.top + (slotRect.height - item.offsetHeight) / 2) + 'px';
+                            playSound('click');
+                            addScore(2);
+                            placed++;
+                            setProgress(placed, shapes.length);
+                            if (placed >= shapes.length) completeLevel();
+                            return true;
+                        }
+                        triggerError(item);
+                        return false;
+                    }
+                }));
+            });
+
+            activeCleanup = () => cleanups.forEach(fn => fn());
+        }
+
+        // 28: Třídění ovoce a zeleniny do košíků
+        function setupSortingBasketsLevel() {
+            taskText.textContent = 'Roztřiď všech 6 potravin: ovoce 🍎🍌🍓 do levého košíku, zeleninu 🥕🥦🌽 do pravého!';
+            const items = [
+                { emoji: '🍎', type: 'fruit', x: 110, y: 70 },
+                { emoji: '🥕', type: 'veg', x: 245, y: 70 },
+                { emoji: '🍌', type: 'fruit', x: 380, y: 70 },
+                { emoji: '🥦', type: 'veg', x: 515, y: 70 },
+                { emoji: '🍓', type: 'fruit', x: 650, y: 70 },
+                { emoji: '🌽', type: 'veg', x: 785, y: 70 }
+            ];
+
+            const fruitBasket = document.createElement('div');
+            fruitBasket.className = 'drop-zone';
+            fruitBasket.style.position = 'absolute';
+            fruitBasket.style.left = '140px';
+            fruitBasket.style.bottom = '50px';
+            fruitBasket.style.width = '240px';
+            fruitBasket.style.height = '180px';
+            fruitBasket.innerHTML = '<span style="font-size:3.5rem;">🧺</span><span class="item-label">Košík na OVOCE</span>';
+            playArea.appendChild(fruitBasket);
+
+            const vegBasket = document.createElement('div');
+            vegBasket.className = 'drop-zone';
+            vegBasket.style.position = 'absolute';
+            vegBasket.style.right = '140px';
+            vegBasket.style.bottom = '50px';
+            vegBasket.style.width = '240px';
+            vegBasket.style.height = '180px';
+            vegBasket.innerHTML = '<span style="font-size:3.5rem;">🧺</span><span class="item-label">Košík na ZELENINU</span>';
+            playArea.appendChild(vegBasket);
+
+            let sorted = 0;
+            const cleanups = [];
+
+            items.forEach((it) => {
+                const el = document.createElement('div');
+                el.className = 'game-item';
+                el.style.left = it.x + 'px';
+                el.style.top = it.y + 'px';
+                el.style.width = '95px';
+                el.style.height = '95px';
+                el.style.fontSize = '4rem';
+                el.style.cursor = 'grab';
+                el.textContent = it.emoji;
+                playArea.appendChild(el);
+
+                cleanups.push(makeDraggable(el, {
+                    onDragEnd: () => {
+                        const targetBasket = it.type === 'fruit' ? fruitBasket : vegBasket;
+                        const wrongBasket = it.type === 'fruit' ? vegBasket : fruitBasket;
+                        if (isOverlapping(el, targetBasket)) {
+                            el.dataset.locked = 'true';
+                            el.style.opacity = '0.35';
+                            playSound('click');
+                            addScore(2);
+                            sorted++;
+                            setProgress(sorted, items.length);
+                            if (sorted >= items.length) completeLevel();
+                            return true;
+                        } else if (isOverlapping(el, wrongBasket)) {
+                            triggerError(el);
+                        }
+                        return false;
+                    }
+                }));
+            });
+
+            activeCleanup = () => cleanups.forEach(fn => fn());
+        }
+
+        // 29: Skládání obrázku ze 4 dílků (2x2 puzzle)
+        function setupPuzzleDragLevel() {
+            taskText.textContent = 'Poskládej 4 dílky na správná místa ve čtverci!';
+            const pieces = [
+                { id: 0, label: '1', bg: '#FCA5A5', emoji: '🐭', slotX: 520, slotY: 140, startX: 120, startY: 90 },
+                { id: 1, label: '2', bg: '#FCD34D', emoji: '🧀', slotX: 660, slotY: 140, startX: 270, startY: 280 },
+                { id: 2, label: '3', bg: '#6EE7B7', emoji: '🌿', slotX: 520, slotY: 280, startX: 120, startY: 280 },
+                { id: 3, label: '4', bg: '#93C5FD', emoji: '🌼', slotX: 660, slotY: 280, startX: 270, startY: 90 }
+            ];
+
+            let done = 0;
+            const cleanups = [];
+
+            pieces.forEach(p => {
+                const slot = document.createElement('div');
+                slot.className = 'drop-zone';
+                slot.style.position = 'absolute';
+                slot.style.left = p.slotX + 'px';
+                slot.style.top = p.slotY + 'px';
+                slot.style.width = '135px';
+                slot.style.height = '135px';
+                slot.innerHTML = `<span style="font-size:1.8rem; color:#94A3B8; font-weight:900;">${p.label}</span>`;
+                playArea.appendChild(slot);
+
+                const piece = document.createElement('div');
+                piece.className = 'game-item';
+                piece.style.left = p.startX + 'px';
+                piece.style.top = p.startY + 'px';
+                piece.style.width = '135px';
+                piece.style.height = '135px';
+                piece.style.background = p.bg;
+                piece.style.border = '3px solid rgba(0,0,0,0.15)';
+                piece.style.fontSize = '3.5rem';
+                piece.style.cursor = 'grab';
+                piece.innerHTML = `<span>${p.emoji}</span><span class="item-label">Dílek ${p.label}</span>`;
+                playArea.appendChild(piece);
+
+                cleanups.push(makeDraggable(piece, {
+                    onDragEnd: () => {
+                        if (isOverlapping(piece, slot, 30)) {
+                            piece.dataset.locked = 'true';
+                            piece.style.left = p.slotX + 'px';
+                            piece.style.top = p.slotY + 'px';
+                            playSound('click');
+                            done++;
+                            setProgress(done, 4);
+                            if (done >= 4) completeLevel();
+                            return true;
+                        }
+                        return false;
+                    }
+                }));
+            });
+
+            activeCleanup = () => cleanups.forEach(fn => fn());
+        }
+
+        // 30: Přetahování 6 malých perel do pokladnice
+        function setupPearlsToChestLevel() {
+            taskText.textContent = 'Přetáhni všech 6 malých perel do otevřené truhly!';
+            const chest = document.createElement('div');
+            chest.className = 'drop-zone';
+            chest.style.position = 'absolute';
+            chest.style.left = '50%';
+            chest.style.top = '50%';
+            chest.style.transform = 'translate(-50%, -50%)';
+            chest.style.width = '170px';
+            chest.style.height = '170px';
+            chest.innerHTML = '<span style="font-size:4.2rem;">🧰</span><span class="item-label">Pokladnice</span>';
+            playArea.appendChild(chest);
+
+            const coords = [
+                { x: 110, y: 80 }, { x: 110, y: 420 },
+                { x: 460, y: 50 }, { x: 460, y: 460 },
+                { x: 800, y: 80 }, { x: 800, y: 420 }
+            ];
+
+            let saved = 0;
+            const cleanups = [];
+
+            coords.forEach(c => {
+                const pearl = document.createElement('div');
+                pearl.className = 'game-item';
+                pearl.style.left = c.x + 'px';
+                pearl.style.top = c.y + 'px';
+                pearl.style.width = '54px';
+                pearl.style.height = '54px';
+                pearl.style.borderRadius = '50%';
+                pearl.style.background = 'radial-gradient(circle at 30% 30%, #FFFFFF, #93C5FD)';
+                pearl.style.border = '3px solid #3B82F6';
+                pearl.style.cursor = 'grab';
+                playArea.appendChild(pearl);
+
+                cleanups.push(makeDraggable(pearl, {
+                    onDragEnd: () => {
+                        if (isOverlapping(pearl, chest)) {
+                            pearl.style.display = 'none';
+                            playSound('click');
+                            addScore(2);
+                            saved++;
+                            setProgress(saved, coords.length);
+                            if (saved >= coords.length) completeLevel();
+                            return true;
+                        }
+                        return false;
+                    }
+                }));
+            });
+
+            activeCleanup = () => cleanups.forEach(fn => fn());
+        }
+
+        // 31–34: Bludiště překážek a klikaté koridory (od jednoduššího po nejtěžší)
+        function setupMazeDragLevel(variant = 1) {
+            // Varianta 1 (Level 31): Původní jednoduché bludiště klíč -> zámek
+            if (variant === 1) {
+                taskText.textContent = 'Přetáhni klíč k zámku – nedotkni se červených stěn!';
+                playArea.innerHTML = `
+                    <div id="maze-lock" class="drop-zone" style="position:absolute; right:70px; bottom:60px; width:110px; height:110px; background:#ECFDF5; border-color:#10B981;">
+                        <span style="font-size:3.5rem;">🔒</span>
+                    </div>
+                    <div class="maze-wall" style="position:absolute; left:240px; top:0; width:45px; height:340px; background:#EF4444; border-radius:0 0 16px 16px;"></div>
+                    <div class="maze-wall" style="position:absolute; left:520px; bottom:0; width:45px; height:340px; background:#EF4444; border-radius:16px 16px 0 0;"></div>
+                    <div id="maze-key" class="game-item" style="left:70px; top:70px; width:70px; height:70px; font-size:3.2rem; cursor:grab;">🗝️</div>
+                `;
+
+                const key = document.getElementById('maze-key');
+                const lock = document.getElementById('maze-lock');
+                const walls = Array.from(document.querySelectorAll('.maze-wall'));
+                let dragging = false;
+
+                const resetKey = () => {
+                    dragging = false;
+                    key.style.left = '70px';
+                    key.style.top = '70px';
+                    triggerError(key);
+                };
+
+                const onDown = (e) => {
+                    if (e.button === 0) dragging = true;
+                };
+
+                const onMove = (e) => {
+                    if (!dragging || levelCompletedLock) return;
+                    const areaRect = playArea.getBoundingClientRect();
+                    const x = Math.max(0, Math.min(areaRect.width - 70, e.clientX - areaRect.left - 35));
+                    const y = Math.max(0, Math.min(areaRect.height - 70, e.clientY - areaRect.top - 35));
+                    key.style.left = x + 'px';
+                    key.style.top = y + 'px';
+
+                    const kr = key.getBoundingClientRect();
+                    for (const w of walls) {
+                        const wr = w.getBoundingClientRect();
+                        if (kr.left + 10 < wr.right && kr.right - 10 > wr.left && kr.top + 10 < wr.bottom && kr.bottom - 10 > wr.top) {
+                            resetKey();
+                            return;
+                        }
+                    }
+
+                    if (isOverlapping(key, lock, 10)) {
+                        dragging = false;
+                        playSound('click');
+                        completeLevel();
+                    }
+                };
+
+                const onUp = () => { dragging = false; };
+
+                key.addEventListener('mousedown', onDown);
+                window.addEventListener('mousemove', onMove);
+                window.addEventListener('mouseup', onUp);
+
+                activeCleanup = () => {
+                    window.removeEventListener('mousemove', onMove);
+                    window.removeEventListener('mouseup', onUp);
+                };
+                return;
+            }
+
+            // Varianty 2, 3, 4 (Levely 32, 33, 34): Klikaté koridory se stupňovanou náročností
+            const configs = {
+                2: {
+                    task: 'Chyť myšáka levým tlačítkem a doveď ho klikatou cestičkou k sýru – nevyjeď mimo cestu!',
+                    corridorWidth: 82,
+                    waypoints: [
+                        { x: 0.10, y: 0.22 },
+                        { x: 0.34, y: 0.22 },
+                        { x: 0.34, y: 0.78 },
+                        { x: 0.64, y: 0.78 },
+                        { x: 0.64, y: 0.25 },
+                        { x: 0.90, y: 0.25 }
+                    ],
+                    hazards: []
+                },
+                3: {
+                    task: 'Pozor, cesta se zužuje! Doveď myšáka klikatým hadem se 7 zatáčkami až k sýru.',
+                    corridorWidth: 66,
+                    waypoints: [
+                        { x: 0.10, y: 0.82 },
+                        { x: 0.10, y: 0.20 },
+                        { x: 0.32, y: 0.20 },
+                        { x: 0.32, y: 0.78 },
+                        { x: 0.54, y: 0.78 },
+                        { x: 0.54, y: 0.22 },
+                        { x: 0.76, y: 0.22 },
+                        { x: 0.76, y: 0.78 },
+                        { x: 0.91, y: 0.78 }
+                    ],
+                    hazards: []
+                },
+                4: {
+                    task: 'Mistrovské bludiště! Proklouzni úzkou trasou kolem blikajících pastí až k sýru.',
+                    corridorWidth: 56,
+                    waypoints: [
+                        { x: 0.09, y: 0.18 },
+                        { x: 0.88, y: 0.18 },
+                        { x: 0.88, y: 0.44 },
+                        { x: 0.16, y: 0.44 },
+                        { x: 0.16, y: 0.72 },
+                        { x: 0.78, y: 0.72 },
+                        { x: 0.78, y: 0.88 },
+                        { x: 0.91, y: 0.88 }
+                    ],
+                    hazards: [
+                        { x: 0.48, y: 0.18, radius: 10 },
+                        { x: 0.46, y: 0.72, radius: 10 }
+                    ]
+                }
+            };
+
+            const cfg = configs[variant];
+            taskText.textContent = cfg.task;
+
+            const canvas = createGameCanvas();
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            const pts = cfg.waypoints.map(p => ({ x: p.x * w, y: p.y * h }));
+            const startPt = pts[0];
+            const endPt = pts[pts.length - 1];
+
+            let mousePos = { x: startPt.x, y: startPt.y };
+            let dragging = false;
+            let pulsePhase = 0;
+
+            function buildCorridorPath() {
+                ctx.beginPath();
+                ctx.moveTo(pts[0].x, pts[0].y);
+                for (let i = 1; i < pts.length; i++) {
+                    ctx.lineTo(pts[i].x, pts[i].y);
+                }
+            }
+
+            function renderMaze() {
+                ctx.clearRect(0, 0, w, h);
+
+                // Vnější okraj cesty
+                buildCorridorPath();
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = cfg.corridorWidth + 10;
+                ctx.strokeStyle = '#F59E0B';
+                ctx.stroke();
+
+                // Vnitřní bezpečná cesta
+                buildCorridorPath();
+                ctx.lineWidth = cfg.corridorWidth;
+                ctx.strokeStyle = '#FEF3C7';
+                ctx.stroke();
+
+                // Středová vodící linka
+                buildCorridorPath();
+                ctx.lineWidth = 4;
+                ctx.setLineDash([10, 10]);
+                ctx.strokeStyle = '#D97706';
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Blikající pasti (pokud jsou v levelu)
+                const hazardActive = Math.sin(pulsePhase) > 0.15;
+                cfg.hazards.forEach(hz => {
+                    const hx = hz.x * w;
+                    const hy = hz.y * h;
+                    ctx.beginPath();
+                    ctx.arc(hx, hy, hz.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = hazardActive ? 'rgba(239, 68, 68, 0.85)' : 'rgba(239, 68, 68, 0.2)';
+                    ctx.fill();
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = '#DC2626';
+                    ctx.stroke();
+                });
+
+                // Cíl se sýrem
+                ctx.font = '44px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('🧀', endPt.x, endPt.y);
+
+                // Myšák na aktuální pozici
+                ctx.beginPath();
+                ctx.arc(mousePos.x, mousePos.y, 24, 0, Math.PI * 2);
+                ctx.fillStyle = dragging ? '#3B82F6' : '#60A5FA';
+                ctx.fill();
+                ctx.fillText('🐭', mousePos.x, mousePos.y);
+            }
+
+            function resetRunner() {
+                dragging = false;
+                mousePos = { x: startPt.x, y: startPt.y };
+                setProgress(0, pts.length - 1);
+                triggerError(canvas);
+                renderMaze();
+            }
+
+            renderMaze();
+
+            const animTimer = setInterval(() => {
+                if (cfg.hazards.length > 0 && !levelCompletedLock) {
+                    pulsePhase += 0.22;
+                    renderMaze();
+
+                    // Kontrola kolize s blikající pastí i při stání na místě
+                    if (dragging && Math.sin(pulsePhase) > 0.15) {
+                        for (const hz of cfg.hazards) {
+                            if (Math.hypot(mousePos.x - hz.x * w, mousePos.y - hz.y * h) < hz.radius + 6) {
+                                resetRunner();
+                                break;
+                            }
+                        }
+                    }
+                }
+            }, 60);
+
+            const getPos = (e) => {
+                const r = canvas.getBoundingClientRect();
+                return { x: e.clientX - r.left, y: e.clientY - r.top };
+            };
+
+            const onDown = (e) => {
+                if (e.button !== 0 || levelCompletedLock) return;
+                const p = getPos(e);
+                if (Math.hypot(p.x - mousePos.x, p.y - mousePos.y) <= 34) {
+                    dragging = true;
+                    renderMaze();
+                }
+            };
+
+            const onMove = (e) => {
+                if (!dragging || levelCompletedLock) return;
+                const p = getPos(e);
+                mousePos = p;
+
+                // Kontrola, zda myšák nevyjel z cesty
+                buildCorridorPath();
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = cfg.corridorWidth + 8;
+                if (!ctx.isPointInStroke(p.x, p.y)) {
+                    resetRunner();
+                    return;
+                }
+
+                // Kontrola blikajících pastí
+                if (Math.sin(pulsePhase) > 0.15) {
+                    for (const hz of cfg.hazards) {
+                        if (Math.hypot(p.x - hz.x * w, p.y - hz.y * h) < hz.radius + 6) {
+                            resetRunner();
+                            return;
+                        }
+                    }
+                }
+
+                // Výpočet postupu podle nejbližšího bodu trasy
+                let bestIdx = 0;
+                let bestDist = Infinity;
+                pts.forEach((wp, idx) => {
+                    const d = Math.hypot(p.x - wp.x, p.y - wp.y);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        bestIdx = idx;
+                    }
+                });
+                setProgress(bestIdx, pts.length - 1);
+                renderMaze();
+
+                if (Math.hypot(p.x - endPt.x, p.y - endPt.y) <= 30) {
+                    dragging = false;
+                    clearInterval(animTimer);
+                    completeLevel();
+                }
+            };
+
+            const onUp = () => {
+                if (dragging) {
+                    dragging = false;
+                    renderMaze();
+                }
+            };
+
+            canvas.addEventListener('mousedown', onDown);
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+
+            activeCleanup = () => {
+                clearInterval(animTimer);
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+            };
+        }
+
+        /* ==========================================================================
+           FAZE 6: POSUVNÍKY (SLIDERS & RGB MÍCHAČKA)
+           ========================================================================== */
+
+        // 35: Jeden posuvník na cílové číslo
+        function setupSingleSliderLevel() {
+            const target = 75;
+            taskText.textContent = `Táhni posuvník myší tak, aby ukazoval přesně číslo ${target}!`;
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'center-layout';
+            wrapper.innerHTML = `
+                <div style="font-size:4rem; font-weight:900; color:#D97706;" id="slider-val">0</div>
+                <div class="custom-slider-wrapper">
+                    <input type="range" min="0" max="100" value="0" class="game-slider" id="single-slider">
+                </div>
+            `;
+            playArea.appendChild(wrapper);
+
+            const slider = document.getElementById('single-slider');
+            const valLabel = document.getElementById('slider-val');
+
+            slider.addEventListener('input', () => {
+                const v = parseInt(slider.value, 10);
+                valLabel.textContent = v;
+                setProgress(100 - Math.abs(target - v), 100);
+                if (v === target) {
+                    completeLevel();
+                }
+            });
+        }
+
+        // 36: Tři posuvníky na zadané hodnoty
+        function setupTripleSliderLevel() {
+            const targets = [20, 50, 80];
+            taskText.textContent = 'Nastav všechny tři posuvníky na zadané hodnoty (20, 50 a 80)!';
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'center-layout';
+
+            const sliders = [];
+            targets.forEach((t, idx) => {
+                const row = document.createElement('div');
+                row.className = 'custom-slider-wrapper';
+                row.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; font-size:1.3rem; font-weight:800; margin-bottom:10px;">
+                        <span>Posuvník ${idx + 1} (Cíl: ${t})</span>
+                        <span id="t-val-${idx}" style="color:#2563EB;">0</span>
+                    </div>
+                    <input type="range" min="0" max="100" value="0" class="game-slider" id="t-slider-${idx}">
+                `;
+                wrapper.appendChild(row);
+                sliders.push({ el: row.querySelector('input'), label: row.querySelector(`#t-val-${idx}`), target: t });
+            });
+
+            playArea.appendChild(wrapper);
+
+            sliders.forEach(s => {
+                s.el.addEventListener('input', () => {
+                    s.label.textContent = s.el.value;
+                    const matched = sliders.filter(item => parseInt(item.el.value, 10) === item.target).length;
+                    setProgress(matched, 3);
+                    if (matched === 3) completeLevel();
+                });
+            });
+        }
+
+        // 37, 38: Míchání RGB barev pomocí posuvníků
+        function setupRgbMixerLevel(tolerance) {
+            const palettes = [
+                { r: 255, g: 165, b: 0 },   // Oranžová
+                { r: 60, g: 190, b: 120 },  // Mátová zelená
+                { r: 140, g: 80, b: 220 }   // Fialová
+            ];
+            const target = palettes[tolerance > 12 ? 0 : 2];
+            taskText.textContent = `Namíchej barvu podle vzoru: Červená ${target.r}, Zelená ${target.g}, Modrá ${target.b}!`;
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'center-layout';
+            wrapper.innerHTML = `
+                <div class="row-layout">
+                    <div style="text-align:center;">
+                        <div style="width:140px; height:110px; border-radius:20px; border:4px solid #CBD5E1; background:rgb(${target.r},${target.g},${target.b});"></div>
+                        <div style="font-weight:800; margin-top:8px; font-size:1.2rem;">Vzorová barva</div>
+                        <div style="font-weight:700; color:#4B5563; font-size:1.05rem; margin-top:2px;">R: ${target.r} | G: ${target.g} | B: ${target.b}</div>
+                    </div>
+                    <div style="text-align:center;">
+                        <div id="user-color-box" style="width:140px; height:110px; border-radius:20px; border:4px solid #CBD5E1; background:rgb(0,0,0);"></div>
+                        <div style="font-weight:800; margin-top:8px; font-size:1.2rem;">Tvoje barva</div>
+                        <div id="user-rgb-text" style="font-weight:700; color:#4B5563; font-size:1.05rem; margin-top:2px;">R: 0 | G: 0 | B: 0</div>
+                    </div>
+                </div>
+                <div class="custom-slider-wrapper" style="display:flex; flex-direction:column; gap:14px;">
+                    <div>
+                        <div style="font-weight:800; color:#DC2626; margin-bottom:4px; display:flex; justify-content:space-between;">
+                            <span>Červená (R) – cíl: ${target.r}</span>
+                            <span id="r-val">0</span>
+                        </div>
+                        <input type="range" min="0" max="255" value="0" class="game-slider" id="r-sl">
+                    </div>
+                    <div>
+                        <div style="font-weight:800; color:#059669; margin-bottom:4px; display:flex; justify-content:space-between;">
+                            <span>Zelená (G) – cíl: ${target.g}</span>
+                            <span id="g-val">0</span>
+                        </div>
+                        <input type="range" min="0" max="255" value="0" class="game-slider" id="g-sl">
+                    </div>
+                    <div>
+                        <div style="font-weight:800; color:#2563EB; margin-bottom:4px; display:flex; justify-content:space-between;">
+                            <span>Modrá (B) – cíl: ${target.b}</span>
+                            <span id="b-val">0</span>
+                        </div>
+                        <input type="range" min="0" max="255" value="0" class="game-slider" id="b-sl">
+                    </div>
+                </div>
+            `;
+            playArea.appendChild(wrapper);
+
+            const rSl = document.getElementById('r-sl');
+            const gSl = document.getElementById('g-sl');
+            const bSl = document.getElementById('b-sl');
+            const box = document.getElementById('user-color-box');
+            const userRgbText = document.getElementById('user-rgb-text');
+
+            function updateColor() {
+                const r = parseInt(rSl.value, 10);
+                const g = parseInt(gSl.value, 10);
+                const b = parseInt(bSl.value, 10);
+                document.getElementById('r-val').textContent = r;
+                document.getElementById('g-val').textContent = g;
+                document.getElementById('b-val').textContent = b;
+                userRgbText.textContent = `R: ${r} | G: ${g} | B: ${b}`;
+                box.style.background = `rgb(${r}, ${g}, ${b})`;
+
+                const diff = Math.abs(r - target.r) + Math.abs(g - target.g) + Math.abs(b - target.b);
+                setProgress(Math.max(0, 300 - diff), 300);
+
+                if (Math.abs(r - target.r) <= tolerance && Math.abs(g - target.g) <= tolerance && Math.abs(b - target.b) <= tolerance) {
+                    completeLevel();
+                }
+            }
+
+            rSl.addEventListener('input', updateColor);
+            gSl.addEventListener('input', updateColor);
+            bSl.addEventListener('input', updateColor);
+        }
+
+        // 39: Startovní panel rakety
+        function setupRocketPanelLevel() {
+            taskText.textContent = 'Nastav palivo na 100 %, motor na 50 %, světla na 80 % a pak klikni na START!';
+            const wrapper = document.createElement('div');
+            wrapper.className = 'center-layout';
+            wrapper.innerHTML = `
+                <div class="custom-slider-wrapper" style="display:flex; flex-direction:column; gap:14px;">
+                    <div>
+                        <div style="font-weight:800;">⛽ Palivo (nastav 100 %): <span id="rk-1-v">0</span> %</div>
+                        <input type="range" min="0" max="100" value="0" class="game-slider" id="rk-1">
+                    </div>
+                    <div>
+                        <div style="font-weight:800;">🔥 Výkon motoru (nastav 50 %): <span id="rk-2-v">0</span> %</div>
+                        <input type="range" min="0" max="100" value="0" class="game-slider" id="rk-2">
+                    </div>
+                    <div>
+                        <div style="font-weight:800;">💡 Světla kabiny (nastav 80 %): <span id="rk-3-v">0</span> %</div>
+                        <input type="range" min="0" max="100" value="0" class="game-slider" id="rk-3">
+                    </div>
+                </div>
+                <button class="btn btn-success" id="rocket-launch-btn">🚀 START RAKETY</button>
+            `;
+            playArea.appendChild(wrapper);
+
+            const s1 = document.getElementById('rk-1');
+            const s2 = document.getElementById('rk-2');
+            const s3 = document.getElementById('rk-3');
+
+            [s1, s2, s3].forEach((s, idx) => {
+                s.addEventListener('input', () => {
+                    document.getElementById(`rk-${idx + 1}-v`).textContent = s.value;
+                });
+            });
+
+            document.getElementById('rocket-launch-btn').onclick = (e) => {
+                if (parseInt(s1.value, 10) === 100 && parseInt(s2.value, 10) === 50 && parseInt(s3.value, 10) === 80) {
+                    completeLevel();
+                } else {
+                    triggerError(e.target);
+                }
+            };
+        }
+
+        /* ==========================================================================
+           FAZE 7: POSUN PO ČÁŘE A KRESLENÍ (CANVAS)
+           ========================================================================== */
+        function createGameCanvas() {
+            const canvas = document.createElement('canvas');
+            canvas.width = playArea.clientWidth || 960;
+            canvas.height = playArea.clientHeight || 580;
+            canvas.style.width = '100%';
+            canvas.style.height = '100%';
+            canvas.style.display = 'block';
+            canvas.style.cursor = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='M14 2v24M2 14h24' stroke='white' stroke-width='5' stroke-linecap='round'/><path d='M14 2v24M2 14h24' stroke='black' stroke-width='2.5' stroke-linecap='round'/></svg>") 14 14, crosshair`;
+            playArea.appendChild(canvas);
+            return canvas;
+        }
+
+        // 40, 41, 42: Tahání po cestě (rovná, vlnovka, klikatá)
+        function setupPathTraceLevel(type, lineWidth, task) {
+            taskText.textContent = task;
+            const canvas = createGameCanvas();
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            // Body cesty
+            const points = [];
+            if (type === 'straight') {
+                points.push({ x: 120, y: h / 2 }, { x: w - 120, y: h / 2 });
+            } else if (type === 'wave') {
+                for (let x = 120; x <= w - 120; x += 15) {
+                    const progress = (x - 120) / (w - 240);
+                    points.push({ x, y: h / 2 + Math.sin(progress * Math.PI * 2) * 140 });
+                }
+            } else {
+                points.push(
+                    { x: 110, y: 120 },
+                    { x: w * 0.35, y: 120 },
+                    { x: w * 0.35, y: h - 120 },
+                    { x: w * 0.68, y: h - 120 },
+                    { x: w * 0.68, y: 140 },
+                    { x: w - 110, y: 140 }
+                );
+            }
+
+            const startPt = points[0];
+            const endPt = points[points.length - 1];
+            let isTracing = false;
+            let trail = [];
+
+            function buildPath() {
+                ctx.beginPath();
+                ctx.moveTo(points[0].x, points[0].y);
+                for (let i = 1; i < points.length; i++) {
+                    ctx.lineTo(points[i].x, points[i].y);
+                }
+            }
+
+            function render() {
+                ctx.clearRect(0, 0, w, h);
+
+                // Široká cesta
+                buildPath();
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = lineWidth;
+                ctx.strokeStyle = '#FEF3C7';
+                ctx.stroke();
+
+                // Středová vodící čára
+                buildPath();
+                ctx.lineWidth = 4;
+                ctx.setLineDash([12, 12]);
+                ctx.strokeStyle = '#F59E0B';
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Hráčova stopa
+                if (trail.length > 1) {
+                    ctx.beginPath();
+                    ctx.moveTo(trail[0].x, trail[0].y);
+                    trail.forEach(p => ctx.lineTo(p.x, p.y));
+                    ctx.lineWidth = 10;
+                    ctx.strokeStyle = '#10B981';
+                    ctx.stroke();
+                }
+
+                // Start a Cíl
+                ctx.beginPath();
+                ctx.arc(startPt.x, startPt.y, 28, 0, Math.PI * 2);
+                ctx.fillStyle = '#3B82F6';
+                ctx.fill();
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 16px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('START', startPt.x, startPt.y);
+
+                ctx.font = '44px sans-serif';
+                ctx.fillText('🧀', endPt.x, endPt.y);
+            }
+
+            render();
+
+            const getPos = (e) => {
+                const r = canvas.getBoundingClientRect();
+                return { x: e.clientX - r.left, y: e.clientY - r.top };
+            };
+
+            const onDown = (e) => {
+                if (e.button !== 0 || levelCompletedLock) return;
+                const p = getPos(e);
+                if (Math.hypot(p.x - startPt.x, p.y - startPt.y) <= 38) {
+                    isTracing = true;
+                    trail = [p];
+                    render();
+                }
+            };
+
+            const onMove = (e) => {
+                if (!isTracing || levelCompletedLock) return;
+                const p = getPos(e);
+                trail.push(p);
+
+                buildPath();
+                ctx.lineWidth = lineWidth + 14;
+                if (!ctx.isPointInStroke(p.x, p.y)) {
+                    isTracing = false;
+                    trail = [];
+                    triggerError(canvas);
+                    render();
+                    return;
+                }
+
+                const distToEnd = Math.hypot(p.x - endPt.x, p.y - endPt.y);
+                const totalDist = Math.hypot(endPt.x - startPt.x, endPt.y - startPt.y);
+                setProgress(Math.max(0, totalDist - distToEnd), totalDist);
+                render();
+
+                if (distToEnd <= 36) {
+                    isTracing = false;
+                    completeLevel();
+                }
+            };
+
+            const onUp = () => {
+                if (isTracing) {
+                    isTracing = false;
+                    trail = [];
+                    render();
+                }
+            };
+
+            canvas.addEventListener('mousedown', onDown);
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+
+            activeCleanup = () => {
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+            };
+        }
+
+        // 43–47: Pokročilé kreslení křivých a lomených čar s předlohou a kontrolou přesnosti
+        function setupAdvancedDrawLevel(shapeType, task) {
+            taskText.textContent = task;
+
+            // Tlačítko pro vymazání a nový pokus přímo v herní ploše
+            const clearBtn = document.createElement('button');
+            clearBtn.className = 'btn btn-neutral';
+            clearBtn.style.position = 'absolute';
+            clearBtn.style.top = '16px';
+            clearBtn.style.right = '20px';
+            clearBtn.style.zIndex = '15';
+            clearBtn.innerHTML = '🧹 Vymazat tah';
+            playArea.appendChild(clearBtn);
+
+            const canvas = createGameCanvas();
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            // Generování hustých vodících bodů předlohy podle zvoleného tvaru
+            const guidePoints = [];
+            const tolerance = 34;
+
+            function addLineSegment(x1, y1, x2, y2, steps = 25) {
+                for (let i = 0; i <= steps; i++) {
+                    const t = i / steps;
+                    guidePoints.push({
+                        x: x1 + (x2 - x1) * t,
+                        y: y1 + (y2 - y1) * t,
+                        hit: false
+                    });
+                }
+            }
+
+            if (shapeType === 'tripleWave') {
+                // Vlnovka se třemi velkými oblouky
+                const startX = w * 0.12;
+                const endX = w * 0.88;
+                const steps = 140;
+                for (let i = 0; i <= steps; i++) {
+                    const t = i / steps;
+                    const x = startX + (endX - startX) * t;
+                    const y = h * 0.5 - Math.sin(t * Math.PI * 3) * (h * 0.30);
+                    guidePoints.push({ x, y, hit: false });
+                }
+            } else if (shapeType === 'mountainCrown') {
+                // Lomená čára tvořící horský hřeben s 5 vrcholy
+                const vertices = [
+                    { x: w * 0.10, y: h * 0.72 },
+                    { x: w * 0.18, y: h * 0.26 },
+                    { x: w * 0.26, y: h * 0.64 },
+                    { x: w * 0.34, y: h * 0.22 },
+                    { x: w * 0.42, y: h * 0.64 },
+                    { x: w * 0.50, y: h * 0.18 },
+                    { x: w * 0.58, y: h * 0.64 },
+                    { x: w * 0.66, y: h * 0.22 },
+                    { x: w * 0.74, y: h * 0.64 },
+                    { x: w * 0.82, y: h * 0.26 },
+                    { x: w * 0.90, y: h * 0.72 }
+                ];
+                for (let i = 0; i < vertices.length - 1; i++) {
+                    addLineSegment(vertices[i].x, vertices[i].y, vertices[i + 1].x, vertices[i + 1].y, 18);
+                }
+            } else if (shapeType === 'figureEight') {
+                // Plynulá smyčka / ležatá osmička
+                const cx = w * 0.5;
+                const cy = h * 0.5;
+                const rx = w * 0.34;
+                const ry = h * 0.30;
+                const steps = 160;
+                for (let i = 0; i <= steps; i++) {
+                    const t = (i / steps) * Math.PI * 2;
+                    const x = cx - Math.cos(t) * rx;
+                    const y = cy + Math.sin(2 * t) * ry * 0.85;
+                    guidePoints.push({ x, y, hit: false });
+                }
+            } else if (shapeType === 'lightningStar') {
+                // Blesk se 7 ostrými úhly různými směry
+                const vertices = [
+                    { x: w * 0.12, y: h * 0.24 },
+                    { x: w * 0.36, y: h * 0.20 },
+                    { x: w * 0.24, y: h * 0.48 },
+                    { x: w * 0.54, y: h * 0.34 },
+                    { x: w * 0.42, y: h * 0.74 },
+                    { x: w * 0.70, y: h * 0.50 },
+                    { x: w * 0.64, y: h * 0.82 },
+                    { x: w * 0.88, y: h * 0.62 }
+                ];
+                for (let i = 0; i < vertices.length - 1; i++) {
+                    addLineSegment(vertices[i].x, vertices[i].y, vertices[i + 1].x, vertices[i + 1].y, 20);
+                }
+            } else if (shapeType === 'comboBridgeHouse') {
+                // Kombinovaná trasa: lomená střecha domečku + obloukový most
+                addLineSegment(w * 0.10, h * 0.65, w * 0.24, h * 0.24, 24);
+                addLineSegment(w * 0.24, h * 0.24, w * 0.38, h * 0.65, 24);
+                addLineSegment(w * 0.38, h * 0.65, w * 0.48, h * 0.65, 12);
+                const bridgeStart = w * 0.48;
+                const bridgeEnd = w * 0.90;
+                const steps = 65;
+                for (let i = 0; i <= steps; i++) {
+                    const t = i / steps;
+                    const x = bridgeStart + (bridgeEnd - bridgeStart) * t;
+                    const y = h * 0.65 - Math.sin(t * Math.PI) * (h * 0.38);
+                    guidePoints.push({ x, y, hit: false });
+                }
+            }
+
+            const startPt = guidePoints[0];
+            const endPt = guidePoints[guidePoints.length - 1];
+
+            let isDrawing = false;
+            let userStrokes = [];
+            let currentStroke = [];
+            let outOfBoundsCount = 0;
+
+            function drawScene() {
+                ctx.clearRect(0, 0, w, h);
+
+                // Široké toleranční pásmo předlohy
+                ctx.beginPath();
+                ctx.moveTo(guidePoints[0].x, guidePoints[0].y);
+                for (let i = 1; i < guidePoints.length; i++) {
+                    ctx.lineTo(guidePoints[i].x, guidePoints[i].y);
+                }
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = tolerance * 1.8;
+                ctx.strokeStyle = '#F3F4F6';
+                ctx.stroke();
+
+                // Čárkovaná vodicí čára předlohy
+                ctx.beginPath();
+                ctx.moveTo(guidePoints[0].x, guidePoints[0].y);
+                for (let i = 1; i < guidePoints.length; i++) {
+                    ctx.lineTo(guidePoints[i].x, guidePoints[i].y);
+                }
+                ctx.lineWidth = 5;
+                ctx.setLineDash([12, 10]);
+                ctx.strokeStyle = '#94A3B8';
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Zelené zvýraznění již pokrytých bodů předlohy
+                guidePoints.forEach(gp => {
+                    if (gp.hit) {
+                        ctx.beginPath();
+                        ctx.arc(gp.x, gp.y, 6, 0, Math.PI * 2);
+                        ctx.fillStyle = 'rgba(16, 185, 129, 0.35)';
+                        ctx.fill();
+                    }
+                });
+
+                // Hráčovy nakreslené tahy
+                const allStrokes = currentStroke.length > 0 ? [...userStrokes, currentStroke] : userStrokes;
+                allStrokes.forEach(stroke => {
+                    if (stroke.length < 2) return;
+                    ctx.beginPath();
+                    ctx.moveTo(stroke[0].x, stroke[0].y);
+                    for (let i = 1; i < stroke.length; i++) {
+                        ctx.lineTo(stroke[i].x, stroke[i].y);
+                    }
+                    ctx.lineWidth = 8;
+                    ctx.strokeStyle = '#F59E0B';
+                    ctx.stroke();
+                });
+
+                // Startovní bod
+                ctx.beginPath();
+                ctx.arc(startPt.x, startPt.y, 24, 0, Math.PI * 2);
+                ctx.fillStyle = '#3B82F6';
+                ctx.fill();
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 13px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('START', startPt.x, startPt.y);
+
+                // Cílový bod
+                ctx.beginPath();
+                ctx.arc(endPt.x, endPt.y, 24, 0, Math.PI * 2);
+                ctx.fillStyle = '#10B981';
+                ctx.fill();
+                ctx.fillStyle = 'white';
+                ctx.fillText('CÍL', endPt.x, endPt.y);
+            }
+
+            function resetDrawing() {
+                isDrawing = false;
+                userStrokes = [];
+                currentStroke = [];
+                outOfBoundsCount = 0;
+                guidePoints.forEach(gp => { gp.hit = false; });
+                setProgress(0, 100);
+                drawScene();
+            }
+
+            clearBtn.onclick = () => {
+                playSound('click');
+                resetDrawing();
+            };
+
+            drawScene();
+
+            const getPos = (e) => {
+                const r = canvas.getBoundingClientRect();
+                return { x: e.clientX - r.left, y: e.clientY - r.top };
+            };
+
+            const onDown = (e) => {
+                if (e.button !== 0 || levelCompletedLock) return;
+                const p = getPos(e);
+                isDrawing = true;
+                currentStroke = [p];
+                evaluatePoint(p);
+                drawScene();
+            };
+
+            function evaluatePoint(p) {
+                let minDist = Infinity;
+                guidePoints.forEach(gp => {
+                    const d = Math.hypot(p.x - gp.x, p.y - gp.y);
+                    if (d < minDist) minDist = d;
+                    if (d <= tolerance) {
+                        gp.hit = true;
+                    }
+                });
+
+                if (minDist > tolerance * 1.45) {
+                    outOfBoundsCount++;
+                    if (outOfBoundsCount > 14) {
+                        triggerError(canvas);
+                        resetDrawing();
+                        return;
+                    }
+                }
+
+                const hitCount = guidePoints.filter(gp => gp.hit).length;
+                const coverage = hitCount / guidePoints.length;
+                setProgress(Math.round(coverage * 100), 100);
+
+                if (coverage >= 0.86) {
+                    isDrawing = false;
+                    completeLevel();
+                }
+            }
+
+            const onMove = (e) => {
+                if (!isDrawing || levelCompletedLock) return;
+                const p = getPos(e);
+                currentStroke.push(p);
+                evaluatePoint(p);
+                drawScene();
+            };
+
+            const onUp = () => {
+                if (isDrawing) {
+                    isDrawing = false;
+                    if (currentStroke.length > 0) {
+                        userStrokes.push(currentStroke);
+                        currentStroke = [];
+                    }
+                    drawScene();
+                }
+            };
+
+            canvas.addEventListener('mousedown', onDown);
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+
+            activeCleanup = () => {
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+            };
+        }
+
+        // 48: Spojování dvojic rovnou čarou
+        function setupConnectLinesLevel() {
+            taskText.textContent = 'Táhni myší rovnou čáru od každé myšky vlevo k jejímu sýru vpravo!';
+            const canvas = createGameCanvas();
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            const leftNodes = [
+                { id: 0, x: 160, y: h * 0.22, color: '#EF4444', emoji: '🐭' },
+                { id: 1, x: 160, y: h * 0.50, color: '#3B82F6', emoji: '🐭' },
+                { id: 2, x: 160, y: h * 0.78, color: '#10B981', emoji: '🐭' }
+            ];
+
+            const rightNodes = [
+                { id: 1, x: w - 160, y: h * 0.22, color: '#3B82F6', emoji: '🧀' },
+                { id: 2, x: w - 160, y: h * 0.50, color: '#10B981', emoji: '🧀' },
+                { id: 0, x: w - 160, y: h * 0.78, color: '#EF4444', emoji: '🧀' }
+            ];
+
+            const connected = [];
+            let activeNode = null;
+            let cursorPos = null;
+
+            function render() {
+                ctx.clearRect(0, 0, w, h);
+
+                connected.forEach(pair => {
+                    ctx.beginPath();
+                    ctx.moveTo(pair.from.x, pair.from.y);
+                    ctx.lineTo(pair.to.x, pair.to.y);
+                    ctx.lineWidth = 10;
+                    ctx.lineCap = 'round';
+                    ctx.strokeStyle = pair.from.color;
+                    ctx.stroke();
+                });
+
+                if (activeNode && cursorPos) {
+                    ctx.beginPath();
+                    ctx.moveTo(activeNode.x, activeNode.y);
+                    ctx.lineTo(cursorPos.x, cursorPos.y);
+                    ctx.lineWidth = 8;
+                    ctx.setLineDash([10, 10]);
+                    ctx.strokeStyle = activeNode.color;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                [...leftNodes, ...rightNodes].forEach(n => {
+                    ctx.beginPath();
+                    ctx.arc(n.x, n.y, 40, 0, Math.PI * 2);
+                    ctx.fillStyle = 'white';
+                    ctx.fill();
+                    ctx.lineWidth = 6;
+                    ctx.strokeStyle = n.color;
+                    ctx.stroke();
+
+                    ctx.font = '36px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(n.emoji, n.x, n.y);
+                });
+            }
+
+            render();
+
+            const getPos = (e) => {
+                const r = canvas.getBoundingClientRect();
+                return { x: e.clientX - r.left, y: e.clientY - r.top };
+            };
+
+            const onDown = (e) => {
+                if (e.button !== 0 || levelCompletedLock) return;
+                const p = getPos(e);
+                for (const ln of leftNodes) {
+                    if (connected.some(c => c.from.id === ln.id)) continue;
+                    if (Math.hypot(p.x - ln.x, p.y - ln.y) <= 45) {
+                        activeNode = ln;
+                        cursorPos = p;
+                        render();
+                        break;
+                    }
+                }
+            };
+
+            const onMove = (e) => {
+                if (!activeNode) return;
+                cursorPos = getPos(e);
+                render();
+            };
+
+            const onUp = (e) => {
+                if (!activeNode) return;
+                const p = getPos(e);
+                for (const rn of rightNodes) {
+                    if (Math.hypot(p.x - rn.x, p.y - rn.y) <= 50) {
+                        if (rn.id === activeNode.id) {
+                            connected.push({ from: activeNode, to: rn });
+                            playSound('click');
+                            setProgress(connected.length, 3);
+                            if (connected.length === 3) completeLevel();
+                        } else {
+                            triggerError(canvas);
+                        }
+                        break;
+                    }
+                }
+                activeNode = null;
+                cursorPos = null;
+                render();
+            };
+
+            canvas.addEventListener('mousedown', onDown);
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+
+            activeCleanup = () => {
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+            };
+        }
+
+        // 49: Kreslení kruhu a čtverce obtažením všech bodů
+        function setupDrawShapesLevel() {
+            taskText.textContent = 'Obkresli myší kruh vlevo i čtverec vpravo tak, abys rozsvítil všechny body!';
+            const canvas = createGameCanvas();
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            const checkpoints = [];
+            const cx = w * 0.30;
+            const cy = h * 0.52;
+            const radius = 115;
+
+            for (let i = 0; i < 16; i++) {
+                const angle = (i / 16) * Math.PI * 2;
+                checkpoints.push({
+                    x: cx + Math.cos(angle) * radius,
+                    y: cy + Math.sin(angle) * radius,
+                    hit: false
+                });
+            }
+
+            const sx = w * 0.60;
+            const sy = h * 0.52 - 110;
+            const side = 220;
+            const stepsPerSide = 4;
+            for (let i = 0; i < stepsPerSide; i++) {
+                const t = i / stepsPerSide;
+                checkpoints.push({ x: sx + side * t, y: sy, hit: false });
+                checkpoints.push({ x: sx + side, y: sy + side * t, hit: false });
+                checkpoints.push({ x: sx + side * (1 - t), y: sy + side, hit: false });
+                checkpoints.push({ x: sx, y: sy + side * (1 - t), hit: false });
+            }
+
+            let drawing = false;
+            let strokes = [];
+            let currentStroke = [];
+
+            function render() {
+                ctx.clearRect(0, 0, w, h);
+
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                ctx.strokeStyle = '#E5E7EB';
+                ctx.lineWidth = 14;
+                ctx.stroke();
+
+                ctx.strokeRect(sx, sy, side, side);
+
+                [...strokes, currentStroke].forEach(st => {
+                    if (st.length < 2) return;
+                    ctx.beginPath();
+                    ctx.moveTo(st[0].x, st[0].y);
+                    st.forEach(p => ctx.lineTo(p.x, p.y));
+                    ctx.strokeStyle = '#3B82F6';
+                    ctx.lineWidth = 8;
+                    ctx.lineCap = 'round';
+                    ctx.stroke();
+                });
+
+                checkpoints.forEach(cp => {
+                    ctx.beginPath();
+                    ctx.arc(cp.x, cp.y, 11, 0, Math.PI * 2);
+                    ctx.fillStyle = cp.hit ? '#10B981' : '#F59E0B';
+                    ctx.fill();
+                });
+            }
+
+            render();
+
+            const getPos = (e) => {
+                const r = canvas.getBoundingClientRect();
+                return { x: e.clientX - r.left, y: e.clientY - r.top };
+            };
+
+            const onDown = (e) => {
+                if (e.button !== 0 || levelCompletedLock) return;
+                drawing = true;
+                currentStroke = [getPos(e)];
+            };
+
+            const onMove = (e) => {
+                if (!drawing || levelCompletedLock) return;
+                const p = getPos(e);
+                currentStroke.push(p);
+
+                checkpoints.forEach(cp => {
+                    if (!cp.hit && Math.hypot(p.x - cp.x, p.y - cp.y) <= 26) {
+                        cp.hit = true;
+                        playSound('click');
+                    }
+                });
+
+                const hitCount = checkpoints.filter(c => c.hit).length;
+                setProgress(hitCount, checkpoints.length);
+                render();
+
+                if (hitCount === checkpoints.length) {
+                    drawing = false;
+                    completeLevel();
+                }
+            };
+
+            const onUp = () => {
+                if (drawing) {
+                    drawing = false;
+                    strokes.push(currentStroke);
+                    currentStroke = [];
+                }
+            };
+
+            canvas.addEventListener('mousedown', onDown);
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+
+            activeCleanup = () => {
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+            };
+        }
+
+        // 50: Velké finále kombinující všechny dovednosti (6 navazujících kroků)
+        function setupGrandFinaleLevel() {
+            taskText.textContent = 'VELKÉ FINÁLE (1/6): Dvojklikem otevři kouzelnou truhlu!';
+
+            const wrapper = document.createElement('div');
+            wrapper.style.width = '100%';
+            wrapper.style.height = '100%';
+            wrapper.style.position = 'relative';
+
+            let currentStep = 1;
+            const totalSteps = 6;
+
+            // Krok 1: Truhla (dvojklik)
+            const chest = document.createElement('div');
+            chest.className = 'game-item';
+            chest.style.left = '36px';
+            chest.style.top = '30px';
+            chest.style.width = '135px';
+            chest.style.height = '125px';
+            chest.style.background = '#FEF3C7';
+            chest.style.border = '4px solid #F59E0B';
+            chest.style.fontSize = '3.6rem';
+            chest.innerHTML = '<span>🧰</span><span class="item-label">1. Dvojklik</span>';
+            wrapper.appendChild(chest);
+
+            // Krok 2: Kouzelný klíč (pravé tlačítko)
+            const key = document.createElement('div');
+            key.className = 'game-item';
+            key.style.left = '195px';
+            key.style.top = '30px';
+            key.style.width = '135px';
+            key.style.height = '125px';
+            key.style.background = '#EFF6FF';
+            key.style.border = '4px solid #3B82F6';
+            key.style.fontSize = '3.6rem';
+            key.style.opacity = '0.4';
+            key.innerHTML = '<span>🗝️</span><span class="item-label">2. Pravé tl.</span>';
+            wrapper.appendChild(key);
+
+            // Krok 3: Delší seznam s rolováním kolečkem (najít Zlatý kód #15)
+            const listPanel = document.createElement('div');
+            listPanel.style.position = 'absolute';
+            listPanel.style.left = '36px';
+            listPanel.style.top = '175px';
+            listPanel.style.width = '294px';
+            listPanel.style.background = '#F8FAFC';
+            listPanel.style.border = '3px solid #CBD5E1';
+            listPanel.style.borderRadius = '18px';
+            listPanel.style.padding = '10px';
+            listPanel.style.opacity = '0.4';
+            listPanel.innerHTML = '<div style="font-weight:800; font-size:0.98rem; margin-bottom:6px; color:#1E293B;">3. Sroluj a klikni na Zlatý kód #15:</div>';
+
+            const scrollBox = document.createElement('div');
+            scrollBox.className = 'scroll-box';
+            scrollBox.style.width = '100%';
+            scrollBox.style.height = '180px';
+            scrollBox.style.padding = '8px';
+
+            for (let i = 1; i <= 20; i++) {
+                const isTarget = i === 15;
+                const row = document.createElement('div');
+                row.className = 'scroll-item';
+                row.style.padding = '8px 12px';
+                row.style.marginBottom = '6px';
+                row.style.fontSize = '1rem';
+                row.innerHTML = isTarget
+                    ? `<span>🔑 Zlatý kód #15</span><span>⭐</span>`
+                    : `<span>📄 Zápis #${i}</span><span>•</span>`;
+
+                row.onclick = () => {
+                    if (currentStep !== 3) {
+                        triggerError(listPanel);
+                        return;
+                    }
+                    if (isTarget) {
+                        row.classList.add('found');
+                        playSound('click');
+                        addScore(2);
+                        currentStep = 4;
+                        setProgress(3, totalSteps);
+                        sliderPanel.style.opacity = '1';
+                        taskText.textContent = 'VELKÉ FINÁLE (4/6): Táhni posuvník a nastav energii brány přesně na 75 %!';
+                    } else {
+                        triggerError(row);
+                    }
+                };
+                scrollBox.appendChild(row);
+            }
+            listPanel.appendChild(scrollBox);
+            wrapper.appendChild(listPanel);
+
+            // Krok 4: Posuvník (nastavit přesně 75 %)
+            const sliderPanel = document.createElement('div');
+            sliderPanel.style.position = 'absolute';
+            sliderPanel.style.left = '36px';
+            sliderPanel.style.bottom = '24px';
+            sliderPanel.style.width = '294px';
+            sliderPanel.style.background = '#F8FAFC';
+            sliderPanel.style.border = '3px solid #CBD5E1';
+            sliderPanel.style.borderRadius = '18px';
+            sliderPanel.style.padding = '12px 16px';
+            sliderPanel.style.opacity = '0.4';
+            sliderPanel.innerHTML = `
+                <div style="display:flex; justify-content:space-between; font-weight:800; font-size:0.98rem; margin-bottom:6px;">
+                    <span>4. Energie brány (cíl 75 %):</span>
+                    <span id="finale-sl-val" style="color:#2563EB;">0 %</span>
+                </div>
+                <input type="range" min="0" max="100" value="0" class="game-slider" id="finale-slider" disabled>
+            `;
+            wrapper.appendChild(sliderPanel);
+
+            // Kroky 5 & 6: Vykreslení obloukové dráhy na plátně a přetažení sýra po tvaru oblouku
+            const trackArea = document.createElement('div');
+            trackArea.style.position = 'absolute';
+            trackArea.style.left = '355px';
+            trackArea.style.right = '24px';
+            trackArea.style.top = '30px';
+            trackArea.style.bottom = '24px';
+            trackArea.style.background = '#FFFDF7';
+            trackArea.style.border = '3px solid #FDE68A';
+            trackArea.style.borderRadius = '22px';
+            trackArea.style.overflow = 'hidden';
+            trackArea.style.opacity = '0.45';
+            wrapper.appendChild(trackArea);
+
+            playArea.appendChild(wrapper);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = trackArea.clientWidth || 600;
+            canvas.height = trackArea.clientHeight || 520;
+            canvas.style.width = '100%';
+            canvas.style.height = '100%';
+            canvas.style.display = 'block';
+            canvas.style.cursor = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='M14 2v24M2 14h24' stroke='white' stroke-width='5' stroke-linecap='round'/><path d='M14 2v24M2 14h24' stroke='black' stroke-width='2.5' stroke-linecap='round'/></svg>") 14 14, crosshair`;
+            trackArea.appendChild(canvas);
+
+            const ctx = canvas.getContext('2d');
+            const cw = canvas.width;
+            const ch = canvas.height;
+
+            // Tvar dvojitého vlnitého mostu od startu ke králi myší
+            const pathPts = [];
+            const steps = 100;
+            for (let i = 0; i <= steps; i++) {
+                const t = i / steps;
+                const x = 65 + t * (cw - 140);
+                const y = ch * 0.52 - Math.sin(t * Math.PI * 2) * (ch * 0.28);
+                pathPts.push({ x, y });
+            }
+            const startPt = pathPts[0];
+            const endPt = pathPts[pathPts.length - 1];
+            const corridorWidth = 64;
+
+            let cheesePos = { x: startPt.x, y: startPt.y };
+            let draggingCheese = false;
+            let trail = [];
+
+            function buildBridgePath() {
+                ctx.beginPath();
+                ctx.moveTo(pathPts[0].x, pathPts[0].y);
+                for (let i = 1; i < pathPts.length; i++) {
+                    ctx.lineTo(pathPts[i].x, pathPts[i].y);
+                }
+            }
+
+            function renderBridge() {
+                ctx.clearRect(0, 0, cw, ch);
+
+                ctx.fillStyle = '#92400E';
+                ctx.font = 'bold 17px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('5. & 6. Přetáhni sýr po vlnité dráze až ke Králi myší!', cw / 2, 28);
+
+                // Okraj dráhy
+                buildBridgePath();
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = corridorWidth + 8;
+                ctx.strokeStyle = '#F59E0B';
+                ctx.stroke();
+
+                // Vnitřek dráhy
+                buildBridgePath();
+                ctx.lineWidth = corridorWidth;
+                ctx.strokeStyle = '#FEF3C7';
+                ctx.stroke();
+
+                // Vodící čára
+                buildBridgePath();
+                ctx.lineWidth = 4;
+                ctx.setLineDash([10, 10]);
+                ctx.strokeStyle = '#D97706';
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Zelená stopa tažení
+                if (trail.length > 1) {
+                    ctx.beginPath();
+                    ctx.moveTo(trail[0].x, trail[0].y);
+                    trail.forEach(pt => ctx.lineTo(pt.x, pt.y));
+                    ctx.lineWidth = 10;
+                    ctx.strokeStyle = '#10B981';
+                    ctx.stroke();
+                }
+
+                // Cíl: Král myší
+                ctx.font = '46px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('👑🐭', endPt.x, endPt.y);
+
+                // Tažený sýr
+                ctx.beginPath();
+                ctx.arc(cheesePos.x, cheesePos.y, 26, 0, Math.PI * 2);
+                ctx.fillStyle = draggingCheese ? '#FDE68A' : '#FFFFFF';
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#F59E0B';
+                ctx.stroke();
+                ctx.font = '34px sans-serif';
+                ctx.fillText('🧀', cheesePos.x, cheesePos.y + 2);
+            }
+
+            renderBridge();
+
+            // Obsluha kroku 1 (dvojklik)
+            chest.addEventListener('dblclick', () => {
+                if (currentStep !== 1) return;
+                currentStep = 2;
+                playSound('click');
+                addScore(2);
+                chest.style.background = '#DCFCE7';
+                chest.style.borderColor = '#10B981';
+                chest.innerHTML = '<span>✨</span><span class="item-label">Hotovo!</span>';
+                key.style.opacity = '1';
+                setProgress(1, totalSteps);
+                taskText.textContent = 'VELKÉ FINÁLE (2/6): Klikni PRAVÝM tlačítkem na kouzelný klíč!';
+            });
+
+            // Obsluha kroku 2 (pravé tlačítko)
+            key.addEventListener('mousedown', (e) => {
+                if (currentStep < 2) {
+                    triggerError(key);
+                    return;
+                }
+                if (e.button === 2 && currentStep === 2) {
+                    currentStep = 3;
+                    playSound('right');
+                    addScore(2);
+                    key.style.background = '#DCFCE7';
+                    key.style.borderColor = '#10B981';
+                    key.innerHTML = '<span>🔓</span><span class="item-label">Odemčeno!</span>';
+                    listPanel.style.opacity = '1';
+                    setProgress(2, totalSteps);
+                    taskText.textContent = 'VELKÉ FINÁLE (3/6): Otoč kolečkem myši v seznamu a klikni na Zlatý kód #15!';
+                } else if (e.button === 0 && currentStep === 2) {
+                    triggerError(key);
+                }
+            });
+
+            // Obsluha kroku 4 (posuvník na 75 %)
+            const finaleSlider = document.getElementById('finale-slider');
+            const finaleSlVal = document.getElementById('finale-sl-val');
+
+            // Povolení posuvníku jakmile nastane krok 4
+            const origListClick = scrollBox.querySelectorAll('.scroll-item')[14].onclick;
+            scrollBox.querySelectorAll('.scroll-item')[14].onclick = () => {
+                origListClick();
+                if (currentStep === 4) {
+                    finaleSlider.disabled = false;
+                }
+            };
+
+            finaleSlider.addEventListener('input', () => {
+                if (currentStep !== 4) return;
+                const val = parseInt(finaleSlider.value, 10);
+                finaleSlVal.textContent = val + ' %';
+                if (val === 75) {
+                    currentStep = 5;
+                    finaleSlider.disabled = true;
+                    sliderPanel.style.background = '#DCFCE7';
+                    sliderPanel.style.borderColor = '#10B981';
+                    playSound('click');
+                    addScore(3);
+                    setProgress(4, totalSteps);
+                    trackArea.style.opacity = '1';
+                    taskText.textContent = 'VELKÉ FINÁLE (5/6): Chyť sýr levým tlačítkem a přetáhni ho po vlnité dráze ke Králi myší!';
+                }
+            });
+
+            // Obsluha kroků 5 a 6 (tažení sýra po vlnovce až do cíle)
+            const getCanvasPos = (e) => {
+                const r = canvas.getBoundingClientRect();
+                return { x: e.clientX - r.left, y: e.clientY - r.top };
+            };
+
+            const onBridgeDown = (e) => {
+                if (e.button !== 0 || levelCompletedLock) return;
+                if (currentStep < 5) {
+                    triggerError(trackArea);
+                    return;
+                }
+                const p = getCanvasPos(e);
+                if (Math.hypot(p.x - cheesePos.x, p.y - cheesePos.y) <= 34) {
+                    draggingCheese = true;
+                    if (trail.length === 0) trail = [p];
+                    renderBridge();
+                }
+            };
+
+            const onBridgeMove = (e) => {
+                if (!draggingCheese || levelCompletedLock) return;
+                const p = getCanvasPos(e);
+                cheesePos = p;
+                trail.push(p);
+
+                // Kontrola vyjetí z dráhy
+                buildBridgePath();
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = corridorWidth + 8;
+                if (!ctx.isPointInStroke(p.x, p.y)) {
+                    draggingCheese = false;
+                    cheesePos = { x: startPt.x, y: startPt.y };
+                    trail = [];
+                    currentStep = 5;
+                    setProgress(4, totalSteps);
+                    triggerError(trackArea);
+                    renderBridge();
+                    return;
+                }
+
+                // Kontrola dosažení poloviny dráhy (krok 5 -> 6)
+                if (currentStep === 5 && p.x > cw * 0.5) {
+                    currentStep = 6;
+                    setProgress(5, totalSteps);
+                    taskText.textContent = 'VELKÉ FINÁLE (6/6): Skvěle, jsi za polovinou! Doveď sýr až ke Králi myší!';
+                }
+
+                renderBridge();
+
+                if (Math.hypot(p.x - endPt.x, p.y - endPt.y) <= 32) {
+                    draggingCheese = false;
+                    setProgress(6, totalSteps);
+                    completeLevel();
+                }
+            };
+
+            const onBridgeUp = () => {
+                if (draggingCheese) {
+                    draggingCheese = false;
+                    renderBridge();
+                }
+            };
+
+            canvas.addEventListener('mousedown', onBridgeDown);
+            window.addEventListener('mousemove', onBridgeMove);
+            window.addEventListener('mouseup', onBridgeUp);
+
+            activeCleanup = () => {
+                window.removeEventListener('mousemove', onBridgeMove);
+                window.removeEventListener('mouseup', onBridgeUp);
+            };
+        }
+
+        // SPUŠTĚNÍ PRVNÍHO LEVELU PO NAČTENÍ STRÁNKY
+        window.addEventListener('DOMContentLoaded', () => {
+            loadLevel(1);
+        });
+    </script>
+</body>
+</html>
