@@ -16,7 +16,7 @@
     "kategorie": "vědomostní",
     "trida" : "5. ročník",
     "popis" : "Odpověz na všech 20 otázek vlastivědy páté třídy.",
-    "cesta" : "hry/vlastiveda/kviz-patetridy.html"
+    "cesta" : "hry/vlastiveda/kviz-patetridy.html",
     "autor" : "Jakub Matys",
 },
      {
@@ -27,7 +27,7 @@
     "predmet": "Informatika",
     "popis" : "Zkompletuj všechny levely a procvič práci s myší",
     "cesta" : "hry/mys/index.html",
-    "autor" : "David Hromada",
+    "autor" : "David Hromada"
 },
     {
     "slug": "mys2",
@@ -47,6 +47,6 @@
     "predmet": "Informatika",
     "popis" : "Procvičuj psaní na klávesnici a získávej body",
     "cesta" : "hry/klavesnice/index.html",
-    "autor" : "David Hromada",
+    "autor" : "David Hromada"
 }
 ]
