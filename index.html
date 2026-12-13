@@ -149,6 +149,11 @@
     }
     .karta h2 { margin: 0.25rem 0 0.5rem; font-size: 1.2rem; }
     .karta p { margin: 0; color: #334155; }
+    .autor {
+      margin-top: 0.65rem;
+      font-size: 0.82rem;
+      color: #64748b;
+    }
     .stitky {
       display: flex;
       gap: 0.35rem;
@@ -276,12 +281,17 @@
         if (hra.predmet) stitky.push(`<span class="stitek stitek-predmet">${hra.predmet}</span>`);
         if (hra.trida) stitky.push(`<span class="stitek stitek-trida">${hra.trida}</span>`);
 
+        const autorHtml = typeof hra.autor === 'string' && hra.autor.trim() !== ''
+          ? `<div class="autor">Autor: ${hra.autor}</div>`
+          : '';
+
         return `
           <article class="karta">
             <div>
               <div class="stitky">${stitky.join('')}</div>
               <h2>${hra.nazev}</h2>
               <p>${hra.popis}</p>
+              ${autorHtml}
             </div>
             <a class="tlacitko" href="hra.html?h=${encodeURIComponent(hra.slug)}">Hrát hru</a>
           </article>
