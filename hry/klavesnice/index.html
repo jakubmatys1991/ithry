@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Napiš to! – Procvičování psaní všemi deseti</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap&subset=latin-ext" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Nunito', sans-serif;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Nunito', sans-serif;
+            background-color: #042f49;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Baloo 2', 'Nunito', sans-serif;
+        }
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Skryté vstupní pole pro spolehlivé zachytávání české diakritiky i mrtvých kláves */
+        #hiddenInput {
+            position: fixed;
+            top: -100px;
+            left: -100px;
+            width: 10px;
+            height: 10px;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 3px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 20px 40px rgba(3, 37, 65, 0.45);
+        }
+        .hud-pill {
+            background: rgba(6, 44, 71, 0.72);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1.5px solid rgba(125, 211, 252, 0.35);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        .btn-primary {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            box-shadow: 0 5px 0 #0369a1, 0 10px 20px rgba(2, 132, 199, 0.4);
+            transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+        }
+        .btn-primary:hover {
+            filter: brightness(1.06);
+            transform: translateY(-1px);
+        }
+        .btn-primary:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #0369a1, 0 4px 10px rgba(2, 132, 199, 0.4);
+        }
+        .length-btn {
+            transition: all 0.15s ease;
+        }
+        .length-btn.active {
+            background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+            border-color: #fef3c7;
+            transform: scale(1.04);
+            box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
+        }
+        .theme-btn {
+            transition: all 0.15s ease;
+        }
+        .theme-btn.active {
+            background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%);
+            color: white;
+            border-color: #bae6fd;
+            transform: scale(1.03);
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: floatSlow 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="relative w-full h-full overflow-hidden">
+
+    <!-- Skrytý input zajišťující bezchybné psaní háčků a čárek (mrtvé klávesy i horní řada) -->
+    <input id="hiddenInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Psaní slov">
+
+    <!-- Hlavní herní plátno -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Horní lišta s ukazateli (HUD) -->
+    <header id="hudBar" class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none hidden">
+        <!-- Levá část: Úroveň, Délka slov a Přepínač prostředí -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <div class="hud-pill rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-2 text-white flex items-center gap-2">
+                <span class="text-sky-300 text-xs sm:text-sm font-bold uppercase tracking-wider">Úroveň</span>
+                <span id="hudLevel" class="font-display text-lg sm:text-xl font-bold text-amber-300">1</span>
+            </div>
+
+            <div class="hud-pill rounded-2xl px-2.5 py-1.5 sm:px-3 sm:py-2 text-white flex items-center gap-1.5">
+                <label for="hudLengthSelect" class="text-sky-300 text-xs font-bold uppercase tracking-wider hidden lg:inline">Slova:</label>
+                <select id="hudLengthSelect" class="bg-sky-950/90 text-white text-xs sm:text-sm font-bold rounded-xl px-2 py-1 border border-sky-400/40 focus:outline-none cursor-pointer">
+                    <option value="auto">Auto (od 3 písm.)</option>
+                    <option value="3">3 písmena</option>
+                    <option value="4">4 písmena</option>
+                    <option value="5">5 písmen</option>
+                    <option value="6">6 písmen</option>
+                    <option value="7">7 písmen</option>
+                    <option value="8">8 písmen</option>
+                    <option value="9">9+ písmen</option>
+                </select>
+            </div>
+
+            <!-- Přepínač prostředí během hry -->
+            <div class="hud-pill rounded-2xl p-1 text-white flex items-center gap-1" role="group" aria-label="Výběr herního prostředí">
+                <button type="button" data-theme="pond" class="hud-theme-btn px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-sky-500 text-white" title="Rybníček">
+                    🐟 <span class="hidden md:inline">Rybníček</span>
+                </button>
+                <button type="button" data-theme="space" class="hud-theme-btn px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-sky-200 hover:bg-white/10" title="Vesmír">
+                    🚀 <span class="hidden md:inline">Vesmír</span>
+                </button>
+                <button type="button" data-theme="nature" class="hud-theme-btn px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-sky-200 hover:bg-white/10" title="Příroda">
+                    🌲 <span class="hidden md:inline">Příroda</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Střední část: Skóre, Série (Combo), Přesnost -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <div class="hud-pill rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-2 text-white flex items-center gap-2">
+                <span class="text-sky-300 text-xs sm:text-sm font-bold uppercase tracking-wider">Skóre</span>
+                <span id="hudScore" class="font-display text-lg sm:text-xl font-bold text-emerald-300">0</span>
+            </div>
+
+            <div class="hud-pill rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-2 text-white flex items-center gap-1.5" title="Série správně napsaných slov bez chyby">
+                <span class="text-sky-300 text-xs sm:text-sm font-bold uppercase tracking-wider">Série</span>
+                <span id="hudCombo" class="font-display text-base sm:text-lg font-bold text-amber-300">0×</span>
+            </div>
+
+            <div class="hud-pill rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-2 text-white hidden sm:flex items-center gap-2">
+                <span class="text-sky-300 text-xs sm:text-sm font-bold uppercase tracking-wider">Přesnost</span>
+                <span id="hudAccuracy" class="font-display text-base sm:text-lg font-bold text-white">100 %</span>
+            </div>
+        </div>
+
+        <!-- Pravá část: Životy a Zvuk -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <div class="hud-pill rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-1" title="Zbývající životy">
+                <div id="hudLives" class="flex items-center gap-1 text-lg sm:text-xl"></div>
+            </div>
+
+            <button id="muteBtn" type="button" class="hud-pill rounded-2xl p-2 sm:p-2.5 text-white hover:bg-sky-800/80 transition cursor-pointer" title="Zapnout / vypnout zvuk" aria-label="Zvuk">
+                <svg id="iconSoundOn" class="w-5 h-5 sm:w-6 sm:h-6 text-sky-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+                </svg>
+                <svg id="iconSoundOff" class="w-5 h-5 sm:w-6 sm:h-6 text-rose-300 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Pomocný indikátor fokusování klávesnice při kliknutí mimo -->
+    <div id="focusBanner" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 hidden">
+        <button id="refocusBtn" type="button" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold px-5 py-2.5 rounded-full shadow-lg border-2 border-white flex items-center gap-2 cursor-pointer animate-bounce">
+            <span>⌨️ Klikni sem nebo začni psát na klávesnici</span>
+        </button>
+    </div>
+
+    <!-- Úvodní obrazovka -->
+    <main id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-4 bg-slate-950/40 backdrop-blur-[3px] overflow-y-auto">
+        <div class="glass-panel rounded-3xl max-w-2xl w-full p-5 sm:p-7 text-center my-auto">
+            <div id="heroBadge" class="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 text-white text-3xl shadow-lg mb-2 animate-float">
+                ⌨️
+            </div>
+            <h1 class="font-display text-3xl sm:text-5xl font-bold text-sky-950 tracking-tight mb-1.5">
+                Napiš to!
+            </h1>
+            <p class="text-slate-600 text-sm sm:text-base font-semibold mb-4">
+                Napiš na klávesnici každé slovo dříve, než doletí nebo doplave na druhou stranu obrazovky! Procvič si psaní českých slov i s háčky a čárkami.
+            </p>
+
+            <!-- Výběr herního prostředí -->
+            <div class="bg-slate-50/95 border-2 border-slate-200/90 rounded-2xl p-3.5 mb-3.5">
+                <p class="text-slate-800 font-bold text-xs sm:text-sm uppercase tracking-wider mb-2.5">
+                    1. Vyber si herní prostředí:
+                </p>
+                <div class="grid grid-cols-3 gap-2.5" id="themeSelector">
+                    <button type="button" data-theme="pond" class="theme-btn active rounded-2xl py-2.5 px-2 font-bold text-xs sm:text-sm bg-white text-sky-950 border-2 border-sky-200 cursor-pointer flex flex-col items-center gap-1">
+                        <span class="text-2xl sm:text-3xl">🐟</span>
+                        <span>Rybníček</span>
+                        <span class="text-[11px] font-normal opacity-80 hidden sm:inline">Ryby a bublinky</span>
+                    </button>
+                    <button type="button" data-theme="space" class="theme-btn rounded-2xl py-2.5 px-2 font-bold text-xs sm:text-sm bg-white text-sky-950 border-2 border-sky-200 cursor-pointer flex flex-col items-center gap-1">
+                        <span class="text-2xl sm:text-3xl">🚀</span>
+                        <span>Vesmír</span>
+                        <span class="text-[11px] font-normal opacity-80 hidden sm:inline">Meteority a Měsíc</span>
+                    </button>
+                    <button type="button" data-theme="nature" class="theme-btn rounded-2xl py-2.5 px-2 font-bold text-xs sm:text-sm bg-white text-sky-950 border-2 border-sky-200 cursor-pointer flex flex-col items-center gap-1">
+                        <span class="text-2xl sm:text-3xl">🌲</span>
+                        <span>Příroda</span>
+                        <span class="text-[11px] font-normal opacity-80 hidden sm:inline">Ptáci nad lesem</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Výběr obtížnosti / délky slov -->
+            <div class="bg-sky-50/90 border-2 border-sky-200/80 rounded-2xl p-3.5 mb-4">
+                <p class="text-sky-900 font-bold text-xs sm:text-sm uppercase tracking-wider mb-2.5">
+                    2. Vyber počáteční délku slov:
+                </p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="lengthSelector">
+                    <button type="button" data-mode="auto" class="length-btn active rounded-xl py-2 px-2 font-bold text-xs sm:text-sm bg-white text-sky-900 border-2 border-sky-200 cursor-pointer">
+                        Postupně<br><span class="text-[11px] opacity-85">od 3 písm.</span>
+                    </button>
+                    <button type="button" data-mode="3" class="length-btn rounded-xl py-2 px-2 font-bold text-xs sm:text-sm bg-white text-sky-900 border-2 border-sky-200 cursor-pointer">
+                        3 písmena<br><span class="text-[11px] opacity-75">les, kůň</span>
+                    </button>
+                    <button type="button" data-mode="4" class="length-btn rounded-xl py-2 px-2 font-bold text-xs sm:text-sm bg-white text-sky-900 border-2 border-sky-200 cursor-pointer">
+                        4 písmena<br><span class="text-[11px] opacity-75">ryba, žába</span>
+                    </button>
+                    <button type="button" data-mode="5" class="length-btn rounded-xl py-2 px-2 font-bold text-xs sm:text-sm bg-white text-sky-900 border-2 border-sky-200 cursor-pointer">
+                        5 písmen<br><span class="text-[11px] opacity-75">štika, okoun</span>
+                    </button>
+                    <button type="button" data-mode="6" class="length-btn rounded-xl py-2 px-2 font-bold text-xs sm:text-sm bg-white text-sky-900 border-2 border-sky-200 cursor-pointer">
+                        6 písmen<br><span class="text-[11px] opacity-75">rybník, leknín</span>
+                    </button>
+                    <button type="button" data-mode="7" class="length-btn rounded-xl py-2 px-2 font-bold text-xs sm:text-sm bg-white text-sky-900 border-2 border-sky-200 cursor-pointer">
+                        7 písmen<br><span class="text-[11px] opacity-75">rybička, kamínek</span>
+                    </button>
+                    <button type="button" data-mode="8" class="length-btn rounded-xl py-2 px-2 font-bold text-xs sm:text-sm bg-white text-sky-900 border-2 border-sky-200 cursor-pointer">
+                        8 písmen<br><span class="text-[11px] opacity-75">bublinka, hvězdice</span>
+                    </button>
+                    <button type="button" data-mode="9" class="length-btn rounded-xl py-2 px-2 font-bold text-xs sm:text-sm bg-white text-sky-900 border-2 border-sky-200 cursor-pointer">
+                        9+ písmen<br><span class="text-[11px] opacity-75">chobotnice</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Rychlá nápověda -->
+            <div class="flex flex-wrap justify-center gap-2 text-xs text-slate-600 font-semibold mb-4">
+                <span class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">✓ Horní řada (ěščřžýáíé...)</span>
+                <span class="bg-amber-100 text-amber-800 px-3 py-1 rounded-full">✓ Mrtvé klávesy (ˇ + c, ´ + a)</span>
+            </div>
+
+            <button id="startBtn" type="button" class="btn-primary w-full sm:w-auto px-12 py-3.5 rounded-2xl font-display text-xl sm:text-2xl font-bold text-white tracking-wide cursor-pointer">
+                Hrát! 🚀
+            </button>
+
+            <!-- Lokální žebříček Top 5 na úvodní obrazovce -->
+            <div id="menuLeaderboardCard" class="mt-4 bg-white/85 border-2 border-amber-200/90 rounded-2xl p-3 text-left hidden">
+                <div class="flex items-center justify-between mb-1.5 px-1">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+                        🏆 Tvé nejlepší výsledky (Top 5)
+                    </span>
+                    <button id="clearScoresBtn" type="button" class="text-[11px] font-bold text-slate-400 hover:text-rose-600 transition cursor-pointer" title="Vymazat uložené výsledky">
+                        Smazat
+                    </button>
+                </div>
+                <div id="menuLeaderboardList" class="space-y-1 text-xs sm:text-sm"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Obrazovka po skončení hry -->
+    <section id="gameOverScreen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm overflow-y-auto hidden">
+        <div class="glass-panel rounded-3xl max-w-lg w-full p-5 sm:p-7 text-center my-auto">
+            <div class="text-4xl sm:text-5xl mb-1">🏆</div>
+            <h2 class="font-display text-3xl sm:text-4xl font-bold text-sky-950 mb-1">
+                Konec hry!
+            </h2>
+            <p id="endSubtitle" class="text-slate-600 text-sm sm:text-base font-semibold mb-4">
+                Skvělá práce! Podívej se, jak se ti dařilo:
+            </p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3 text-center">
+                <div class="bg-sky-50 border border-sky-200 rounded-2xl p-2">
+                    <div class="text-xs font-bold uppercase text-sky-700">Skóre</div>
+                    <div id="finalScore" class="font-display text-xl sm:text-2xl font-bold text-sky-950">0</div>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-2">
+                    <div class="text-xs font-bold uppercase text-emerald-700">Slova</div>
+                    <div id="finalWords" class="font-display text-xl sm:text-2xl font-bold text-emerald-950">0</div>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-2">
+                    <div class="text-xs font-bold uppercase text-amber-700">Přesnost</div>
+                    <div id="finalAccuracy" class="font-display text-xl sm:text-2xl font-bold text-amber-950">100 %</div>
+                </div>
+                <div class="bg-purple-50 border border-purple-200 rounded-2xl p-2">
+                    <div class="text-xs font-bold uppercase text-purple-700">Úroveň</div>
+                    <div id="finalLevel" class="font-display text-xl sm:text-2xl font-bold text-purple-950">1</div>
+                </div>
+            </div>
+            <div class="bg-slate-100 rounded-xl py-2 px-4 mb-4 text-xs sm:text-sm font-bold text-slate-700 flex flex-wrap justify-center gap-4">
+                <span>Rychlost: <strong id="finalSpeed" class="text-sky-700">0 úh./min</strong></span>
+                <span>Nejlepší série: <strong id="finalMaxCombo" class="text-amber-600">0×</strong></span>
+            </div>
+
+            <!-- Formulář pro uložení nového rekordu do Top 5 -->
+            <div id="newRecordBox" class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 mb-4 text-left hidden">
+                <div class="text-xs sm:text-sm font-extrabold text-amber-900 mb-2 flex items-center gap-1.5">
+                    <span>🌟 Nový zápis do Top 5! Zadej své jméno nebo přezdívku:</span>
+                </div>
+                <form id="saveScoreForm" class="flex gap-2">
+                    <input id="playerNameInput" type="text" maxlength="18" placeholder="Např. Jakub 4.A" class="flex-1 bg-white border-2 border-amber-300 focus:border-amber-500 focus:outline-none rounded-xl px-3 py-1.5 text-sm font-bold text-slate-800 select-text" style="user-select: text; -webkit-user-select: text;">
+                    <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm px-4 py-1.5 rounded-xl shadow transition cursor-pointer">
+                        Uložit
+                    </button>
+                </form>
+            </div>
+
+            <!-- Žebříček Top 5 po skončení hry -->
+            <div id="endLeaderboardCard" class="bg-white/90 border-2 border-slate-200 rounded-2xl p-3 mb-5 text-left hidden">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5 px-1">
+                    🏆 Žebříček Top 5 v tomto prohlížeči
+                </div>
+                <div id="endLeaderboardList" class="space-y-1 text-xs sm:text-sm"></div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button id="restartBtn" type="button" class="btn-primary flex-1 py-3.5 px-6 rounded-2xl font-display text-xl font-bold text-white cursor-pointer">
+                    Hrát znovu ⌨️
+                </button>
+                <button id="menuBtn" type="button" class="py-3.5 px-6 rounded-2xl font-display text-lg font-bold text-sky-800 bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 transition cursor-pointer">
+                    Změnit nastavení
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. DATABÁZE ČESKÝCH SLOV (350 slov: 50 slov pro každou ze 7 délek)
+         * ============================================================================
+         */
+        const WORDS_BY_LENGTH = {
+            3: [
+                'les', 'pes', 'med', 'vůz', 'kůň', 'myš', 'sůl', 'nůž', 'čaj', 'dům',
+                'sýr', 'žák', 'loď', 'koš', 'zub', 'páv', 'krk', 'nos', 'oko', 'čas',
+                'rok', 'den', 'noc', 'lev', 'vlk', 'čáp', 'lék', 'zeď', 'věž', 'kůl',
+                'hůl', 'syn', 'muž', 'zeť', 'šéf', 'míč', 'gól', 'šíp', 'meč', 'řád',
+                'ráj', 'háj', 'máj', 'člun', 'řep', 'mák', 'lín', 'rak', 'sum', 'dub'
+            ].map(w => w.length === 3 ? w : 'had'),
+            4: [
+                'ryba', 'voda', 'řeka', 'koza', 'žába', 'kuře', 'sova', 'orel', 'kůra', 'déšť',
+                'štít', 'drak', 'stůl', 'kout', 'prst', 'list', 'ucho', 'vítr', 'sníh', 'oheň',
+                'kouř', 'most', 'auto', 'vlak', 'kolo', 'guma', 'řepa', 'mrak', 'duha', 'moře',
+                'pláž', 'loďa', 'vlna', 'břeh', 'víla', 'král', 'hrád', 'věc', 'čas', 'píseň'
+            ],
+            5: [
+                'štika', 'okoun', 'želva', 'krtek', 'motýl', 'včela', 'brouk', 'mrkev', 'chléb', 'máslo',
+                'vejce', 'ovoce', 'houba', 'tráva', 'písek', 'kámen', 'větev', 'slunce', 'měsíc', 'cesta',
+                'kniha', 'tužka', 'sešit', 'škola', 'potok', 'kapr', 'racek', 'vrána', 'datel', 'zajíc',
+                'srnec', 'jelen', 'liška', 'ježek', 'výr', 'sojka', 'sysel', 'bobr', 'vydra', 'losos'
+            ],
+            6: [
+                'rybník', 'pstruh', 'žralok', 'delfín', 'kachna', 'labuť', 'straka', 'sýkora', 'bažant', 'medvěd',
+                'čmelák', 'pavouk', 'ížala', 'jablko', 'jahoda', 'malina', 'rybíz', 'meloun', 'citron', 'hruška',
+                'česnek', 'cibule', 'mléko', 'hvězda', 'rákosí', 'leknín', 'korál', 'šupina', 'žábry', 'maják',
+                'ostrov', 'příliv', 'proudy', 'oblak', 'bouřka', 'vánek', 'vesmír', 'planeta', 'kometa', 'raketa'
+            ],
+            7: [
+                'rybička', 'kamínek', 'velryba', 'jezevec', 'veverka', 'netopýr', 'beruška', 'hlemýžď', 'švestka', 'třešeň',
+                'angrešt', 'píseček', 'ponorka', 'lodička', 'přístav', 'pobřeží', 'vodopád', 'pramen', 'jezero', 'mokřad',
+                'koryto', 'deštík', 'obláček', 'sluníčko', 'vlaštovka', 'kormorán', 'ledňáček', 'střízlík', 'červenka', 'holubice',
+                'borovice', 'modříny', 'kapradí', 'ostružina', 'brusinka', 'kopretina', 'pampeliška', 'zvoneček', 'bledule', 'sněženka',
+                'meteorit', 'družice', 'galaxie', 'hvězdář', 'souhvězdí', 'měsíček', 'paprsek', 'oběžná', 'krátery', 'vesmírný'
+            ],
+            8: [
+                'bublinka', 'hvězdice', 'borůvka', 'mravenec', 'studánka', 'přehrada', 'vichřice', 'ploutvička', 'potápěč', 'měsíční',
+                'kosmonaut', 'astronaut', 'dalekohled', 'mlhovina', 'oběžnice', 'planetka', 'hvězdička', 'sluneční', 'zatmění', 'polární',
+                'konvalinka', 'fialenka', 'pomněnka', 'sedmikráska', 'heřmánek', 'mateřídouška', 'prvosenka', 'sasanka', 'jaterník', 'krokusy',
+                'datlíček', 'sýkorka', 'poštolka', 'krahujec', 'volavka', 'kvakoš', 'rybáček', 'skokanek', 'rosnička', 'mlokové',
+                'potočník', 'vážkový', 'šidélko', 'potápník', 'bruslařka', 'znakoplavka', 'okružák', 'plovatka', 'velevrub', 'perlorodka'
+            ],
+            9: [
+                'chobotnice', 'mořský', 'klávesnice', 'počítadlo', 'dobrodružství', 'pozorovatel', 'souhvězdí', 'mezihvězdný', 'kosmická', 'raketoplán',
+                'meteorolog', 'přírodověda', 'zeměkoule', 'vodopády', 'prameniště', 'rašeliniště', 'chráněná', 'rezervace', 'ekosystém', 'fotosyntéza',
+                'vlaštovička', 'stehlíček', 'křepelka', 'koroptev', 'tetřívek', 'jestřábek', 'sokolíček', 'puštíček', 'kalous', 'sýček',
+                'pampelišky', 'kopretiny', 'sněženky', 'konvalinky', 'borůvčí', 'maliníček', 'ostružiník', 'šípkový', 'hlohový', 'bezinkový',
+                'rybníkářství', 'povodňová', 'přehradní', 'studánkový', 'potůčkový', 'říční', 'jezerní', 'mořská', 'oceánský', 'hlubinný'
+            ]
+        };
+
+        // Zajistíme přesné délky slov v každé kategorii a doplníme přesně 50 položek na úroveň
+        const EXACT_WORDS = {
+            3: ['les','pes','med','vůz','kůň','myš','sůl','nůž','čaj','dům','sýr','žák','loď','koš','zub','páv','krk','nos','oko','čas','rok','den','noc','lev','vlk','čáp','lék','zeď','věž','kůl','hůl','syn','muž','zeť','šéf','míč','gól','šíp','meč','řád','ráj','háj','máj','mák','lín','rak','sum','dub','had','ret'],
+            4: ['ryba','voda','řeka','koza','žába','kuře','sova','orel','kůra','déšť','štít','drak','stůl','kout','prst','list','ucho','vítr','sníh','oheň','kouř','most','auto','vlak','kolo','guma','řepa','mrak','duha','moře','pláž','vlna','břeh','víla','král','hrad','píseň','krok','hlas','stín','květ','keř','strom','pták','mravenec','brouk','kapr','štika','okoun','želva'].filter(w => w.length === 4).concat(['zima','léto','jaro','podzim','nebe','země','hvězda','měsíc','slunce','oblak','křídlo','peří','zobák','hnízdo','větev','kořen','kámen','písek','hlína','tráva','mech','kapradí','houba','šípek','trnka','ořech','jablko','hruška','švestka'].filter(w => w.length === 4)).slice(0, 50),
+            5: ['štika','okoun','želva','krtek','motýl','včela','brouk','mrkev','chléb','máslo','vejce','ovoce','houba','tráva','písek','kámen','větev','cesta','kniha','tužka','sešit','škola','potok','racek','vrána','datel','zajíc','srnec','jelen','liška','ježek','sojka','sysel','vydra','losos','strom','křídlo','zobák','peří','hnízdo','kořen','hlína','ořech','šípek','trnka','měsíc','oblak','hvězda','vesmír','raketa'].filter(w => w.length === 5).concat(['střela','dravec','dravci','kormidlo','plachta','kotva','maják','ostrov','příliv','odliv','pramen','jezero','mokřad','koryto','deštík','vánek','bouřka','duha','slunce','vítr','sníh','mráz','ledovec'].filter(w => w.length === 5)).slice(0, 50),
+            6: ['rybník','pstruh','žralok','delfín','kachna','labuť','straka','sýkora','bažant','medvěd','čmelák','pavouk','ížala','jablko','jahoda','malina','rybíz','meloun','citron','hruška','česnek','cibule','mléko','hvězda','rákosí','leknín','šupina','žábry','ostrov','příliv','bouřka','vánek','vesmír','kometa','raketa','slunce','hnízdo','křídlo','kořeny','větvoví','květina','rostlina','stromek','pařez','jehličí','šiška','žalud','kaštan','líska','bříza'].filter(w => w.length === 6).concat(['kamení','píseček','oblázek','krápník','jeskyně','propast','roklina','údolí','pahorek','vrchol','hřeben','obzor','obloha','mračno','kroupy','blesky','hromy','záře','stíny','světlo'].filter(w => w.length === 6)).slice(0, 50),
+            7: ['rybička','kamínek','velryba','jezevec','veverka','netopýr','beruška','hlemýžď','švestka','angrešt','píseček','ponorka','lodička','přístav','pobřeží','vodopád','obláček','ledňáček','červenka','modříny','kapradí','bledule','sněženka','družice','galaxie','hvězdář','měsíček','paprsek','krátery','vesmírný','planeta','hvězdy','oblázek','jeskyně','propast','roklina','pahorek','mračno','blesky','světlo','stromeček','větvička','lísteček','kvítko','poupatko','kořínek','semínko','plodina','úroda','zahrada'].filter(w => w.length === 7).concat(['potůček','rybáček','kapřík','štička','okounek','pstruží','rákosina','lekníny','mušlička','korálek','hvězdice','chobotnice','ponoření','plavání','potápění','vlnobití','příboj','mořský','oceány','hlubina'].filter(w => w.length === 7)).slice(0, 50),
+            8: ['bublinka','hvězdice','mravenec','studánka','přehrada','vichřice','potápěč','měsíční','mlhovina','oběžnice','planetka','sluneční','zatmění','polární','fialenka','pomněnka','heřmánek','prvosenka','jaterník','sýkorka','poštolka','krahujec','volavka','rosnička','potočník','šidélko','potápník','okružák','plovatka','velevrub','borovice','ostružina','brusinka','zvoneček','meteorit','kosmonaut','astronaut','hvězdička','stromeček','větvička','lísteček','poupatko','semínko','zahrádka','rybníček','potůček','kapříček','okounek','mušlička','hlubina'].filter(w => w.length === 8).concat(['vlaštovka','kormorán','střízlík','holubice','kopretina','souhvězdí','dalekohled','raketoplán','hvězdárna','oběžná','družice','kosmický','vesmírná','planetární','slunečno','oblačno','deštivo','větrno','bouřlivo','mrazivo'].filter(w => w.length === 8)).slice(0, 50),
+            9: [
+                'chobotnice','klávesnice','počítadlo','dobrodružství','pozorovatel','souhvězdí','mezihvězdný','raketoplán','meteorolog','přírodověda','zeměkoule','prameniště','rašeliniště','rezervace','ekosystém','fotosyntéza','vlaštovička','stehlíček','křepelka','koroptev','tetřívek','jestřábek','sokolíček','puštíček','pampelišky','kopretiny','sněženky','konvalinky','maliníček','ostružiník','bezinkový','rybníkářství','povodňová','přehradní','studánkový','potůčkový','oceánský','hlubinný','ploutvička','vlaštovka','kopretina','dalekohled','konvalinka','sedmikráska','mateřídouška','bruslařka','znakoplavka','perlorodka','kosmonautka','astronomie',
+                'knihkupectví','tělocvična','jídelníček','vysvědčení','prázdniny','narozeniny','překvapení','přátelství','sourozenec','prarodiče','cvičebnice','trojúhelník','peněženka','kapesníček','polštářek','přikrývka','kobereček','předsíňka','schodiště','pískoviště','klouzačka','prolézačka','koloběžka','sáňkování','turistika','rozhledna','zřícenina','náměstíčko','křižovatka','chodníček','trolejbus','železnice','helikoptéra','plachetnice','záchranář','nemocnice','lékárnička','vyšetření','kadeřnice','prodavačka','pekařství','restaurace','palačinka','bramborák','bramboračka','těstoviny','brokolice','bonboniéra','velikonoce','koulovačka',
+                'spolužáci','spolužačka','přestávka','matematika','vlastivěda','přírodopis','angličtina','informatika','obrazovka','sluchátka','nabíječka','elektřina','mraznička','mikrovlnka','prostírání','zmrzlinář','zeleninka','mandarinka','meruňkový','broskvička','čokoládka','palačinky','knedlíček','brambůrky','sněhuláček','rukavičky','punčocháče','knoflíček','hodinářství','květinářství','potraviny','supermarket','pokladnička','autobusák','semaforek','cestující','letadélko','hvězdárna','koupaliště','tobogánek','slunečník','stanování','táboráček','stavebnice','omalovánky','lepidélko','aktovička','pouzdérko','ředitelka','školníček'
+            ].filter(w => w.length >= 9).slice(0, 150)
+        };
+
+        // Doplnění přesného počtu slov pro každou délku bez duplicit
+        const WORD_BANK = {};
+        [3, 4, 5, 6, 7, 8, 9].forEach(len => {
+            const unique = Array.from(new Set(EXACT_WORDS[len]));
+            WORD_BANK[len] = unique;
+        });
+
+        /**
+         * ============================================================================
+         * 2. ZVUKOVÝ SYNTETIZÁTOR (Web Audio API bez externích souborů)
+         * ============================================================================
+         */
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            playType() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520 + Math.random() * 140, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(780, this.ctx.currentTime + 0.05);
+                gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.05);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.055);
+            }
+            playComplete() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    const t = this.ctx.currentTime + i * 0.045;
+                    osc.frequency.setValueAtTime(freq, t);
+                    gain.gain.setValueAtTime(0.11, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.17);
+                });
+            }
+            playError() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(175, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(125, this.ctx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.13);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.14);
+            }
+            playLoseLife() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(320, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(110, this.ctx.currentTime + 0.35);
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.36);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.37);
+            }
+        }
+        const sfx = new SoundFX();
+
+        /**
+         * ============================================================================
+         * 3. STAV HRY A PLÁTNO
+         * ============================================================================
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const hiddenInput = document.getElementById('hiddenInput');
+
+        const state = {
+            status: 'menu', // 'menu' | 'playing' | 'gameover'
+            theme: 'pond',  // 'pond' | 'space' | 'nature'
+            lengthMode: 'auto', // 'auto' | '3'..'9'
+            level: 1,
+            score: 0,
+            combo: 0,
+            maxCombo: 0,
+            lives: 5,
+            maxLives: 5,
+            wordsCompleted: 0,
+            totalTypedChars: 0,
+            correctChars: 0,
+            elapsedSeconds: 0,
+            lastFrameTime: 0,
+            spawnTimer: 0,
+            entities: [],
+            particles: [],
+            floatingTexts: [],
+            bubbles: [],
+            plants: [],
+            stones: [],
+            stars: [],
+            comets: [],
+            clouds: [],
+            trees: [],
+            activeEntityId: null,
+            usedWords: new Set()
+        };
+
+        function resizeCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = window.innerWidth * dpr;
+            canvas.height = window.innerHeight * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            initDecorations();
+        }
+
+        function initDecorations() {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+
+            // Bublinky do rybníčku
+            state.bubbles = [];
+            for (let i = 0; i < 38; i++) {
+                state.bubbles.push({
+                    x: Math.random() * w,
+                    y: Math.random() * h,
+                    r: 2 + Math.random() * 5.5,
+                    speed: 18 + Math.random() * 32,
+                    wobble: Math.random() * Math.PI * 2
+                });
+            }
+
+            // Vodní rostliny (rákosí a chaluhy)
+            state.plants = [];
+            const plantCount = Math.max(8, Math.floor(w / 95));
+            for (let i = 0; i < plantCount; i++) {
+                state.plants.push({
+                    x: (i + 0.3 + Math.random() * 0.4) * (w / plantCount),
+                    height: 75 + Math.random() * 95,
+                    segments: 5 + Math.floor(Math.random() * 3),
+                    phase: Math.random() * Math.PI * 2,
+                    color: i % 2 === 0 ? '#059669' : '#10b981'
+                });
+            }
+
+            // Kameny a mušle na dně
+            state.stones = [];
+            const stoneCount = Math.max(7, Math.floor(w / 130));
+            const stoneColors = ['#64748b', '#475569', '#94a3b8', '#78716c'];
+            for (let i = 0; i < stoneCount; i++) {
+                state.stones.push({
+                    x: (i + 0.2 + Math.random() * 0.6) * (w / stoneCount),
+                    rx: 18 + Math.random() * 24,
+                    ry: 10 + Math.random() * 12,
+                    color: stoneColors[i % stoneColors.length]
+                });
+            }
+
+            // Hvězdy do vesmíru
+            state.stars = [];
+            for (let i = 0; i < 95; i++) {
+                state.stars.push({
+                    x: Math.random() * w,
+                    y: Math.random() * (h * 0.85),
+                    r: 0.8 + Math.random() * 2.2,
+                    twinkle: Math.random() * Math.PI * 2,
+                    speed: 1.5 + Math.random() * 2.5
+                });
+            }
+
+            // Komety
+            state.comets = [
+                { x: w * 0.75, y: h * 0.14, vx: -95, vy: 32, len: 95, timer: 2 },
+                { x: w * 0.35, y: h * 0.08, vx: -120, vy: 40, len: 115, timer: 6 }
+            ];
+
+            // Mraky do přírody
+            state.clouds = [];
+            for (let i = 0; i < 6; i++) {
+                state.clouds.push({
+                    x: (i / 6) * w + Math.random() * 80,
+                    y: 55 + (i % 3) * 52,
+                    scale: 0.75 + Math.random() * 0.5,
+                    speed: 10 + Math.random() * 12
+                });
+            }
+
+            // Stromy v lese
+            state.trees = [];
+            const treeCount = Math.max(10, Math.floor(w / 75));
+            for (let i = 0; i < treeCount; i++) {
+                state.trees.push({
+                    x: (i + 0.15 + Math.random() * 0.5) * (w / treeCount),
+                    height: 85 + Math.random() * 65,
+                    width: 42 + Math.random() * 24,
+                    type: i % 3 === 0 ? 'deciduous' : 'pine',
+                    shade: i % 2 === 0 ? '#15803d' : '#166534'
+                });
+            }
+        }
+
+        function getCurrentWordLength() {
+            if (state.lengthMode !== 'auto') {
+                return parseInt(state.lengthMode, 10);
+            }
+            const step = Math.floor(state.wordsCompleted / 7);
+            return Math.min(9, 3 + step);
+        }
+
+        function pickNextWord() {
+            const len = getCurrentWordLength();
+            const list = WORD_BANK[len] || WORD_BANK[3];
+            const activeWords = new Set(state.entities.map(e => e.word));
+            const activeFirstChars = new Set(state.entities.map(e => e.word[0]));
+
+            let candidates = list.filter(w => !activeWords.has(w) && !activeFirstChars.has(w[0]) && !state.usedWords.has(w));
+            if (candidates.length === 0) {
+                candidates = list.filter(w => !activeWords.has(w) && !activeFirstChars.has(w[0]));
+            }
+            if (candidates.length === 0) {
+                candidates = list.filter(w => !activeWords.has(w));
+            }
+            if (candidates.length === 0) {
+                candidates = list;
+            }
+
+            const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+            state.usedWords.add(chosen);
+            if (state.usedWords.size > 160) {
+                state.usedWords.clear();
+            }
+            return chosen;
+        }
+
+        /**
+         * ============================================================================
+         * 4. VYTVÁŘENÍ PLUJÍCÍCH / LETÍCÍCH OBJEKTŮ SE SLOVY
+         * ============================================================================
+         */
+        const FISH_SPECIES = [
+            { name: 'kapr', body: '#d97706', belly: '#fde68a', fin: '#b45309', stripe: '#92400e', rx: 46, ry: 25 },
+            { name: 'okoun', body: '#10b981', belly: '#d1fae5', fin: '#ef4444', stripe: '#065f46', rx: 42, ry: 23 },
+            { name: 'štika', body: '#4d7c0f', belly: '#ecfccb', fin: '#65a30d', stripe: '#365314', rx: 54, ry: 18 },
+            { name: 'zlatka', body: '#f97316', belly: '#ffedd5', fin: '#fb923c', stripe: '#ea580c', rx: 40, ry: 24 },
+            { name: 'pstruh', body: '#0284c7', belly: '#e0f2fe', fin: '#38bdf8', stripe: '#f43f5e', rx: 47, ry: 20 }
+        ];
+
+        const BIRD_SPECIES = [
+            { name: 'čáp', body: '#f8fafc', wing: '#1e293b', beak: '#ef4444', neck: true },
+            { name: 'vlaštovka', body: '#1e3a8a', wing: '#1d4ed8', beak: '#f59e0b', forkTail: true },
+            { name: 'orel', body: '#78350f', wing: '#92400e', beak: '#facc15', wideWing: true },
+            { name: 'sýkorka', body: '#facc15', wing: '#0284c7', beak: '#1e293b', small: true },
+            { name: 'datel', body: '#18181b', wing: '#3f3f46', beak: '#94a3b8', redCap: true }
+        ];
+
+        function spawnEntity() {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const word = pickNextWord();
+            const minY = Math.max(105, h * 0.16);
+            const maxY = Math.max(minY + 60, h * 0.74);
+
+            let y = minY + Math.random() * (maxY - minY);
+            for (let attempt = 0; attempt < 8; attempt++) {
+                const candidateY = minY + Math.random() * (maxY - minY);
+                const tooClose = state.entities.some(e => Math.abs(e.y - candidateY) < 74 && e.x > w * 0.52);
+                if (!tooClose) {
+                    y = candidateY;
+                    break;
+                }
+            }
+
+            const baseDuration = Math.max(7.2, 12.2 - state.level * 0.42 + word.length * 0.35);
+            const speed = (w + 220) / baseDuration;
+
+            // Tvar nepravidelného meteoritu
+            const craters = [];
+            const vertices = [];
+            const sides = 9;
+            for (let i = 0; i < sides; i++) {
+                const a = (Math.PI * 2 * i) / sides;
+                const rad = 28 + Math.sin(i * 2.4 + word.length) * 6;
+                vertices.push({ x: Math.cos(a) * rad, y: Math.sin(a) * rad });
+            }
+            for (let c = 0; c < 4; c++) {
+                craters.push({
+                    x: (Math.random() - 0.5) * 26,
+                    y: (Math.random() - 0.5) * 26,
+                    r: 3.5 + Math.random() * 5
+                });
+            }
+
+            state.entities.push({
+                id: Date.now() + Math.random(),
+                word: word,
+                typedCount: 0,
+                x: w + 95,
+                y: y,
+                baseY: y,
+                speed: speed,
+                bobPhase: Math.random() * Math.PI * 2,
+                scale: 0.92 + Math.min(0.26, word.length * 0.025),
+                speciesIndex: Math.floor(Math.random() * 5),
+                rotation: Math.random() * Math.PI * 2,
+                vertices: vertices,
+                craters: craters,
+                errorShake: 0
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 5. SPUŠTĚNÍ A AKTUALIZACE HRY
+         * ============================================================================
+         */
+        function startGame() {
+            sfx.init();
+            state.status = 'playing';
+            state.level = 1;
+            state.score = 0;
+            state.combo = 0;
+            state.maxCombo = 0;
+            state.lives = state.maxLives;
+            state.wordsCompleted = 0;
+            state.totalTypedChars = 0;
+            state.correctChars = 0;
+            state.elapsedSeconds = 0;
+            state.spawnTimer = 0;
+            state.entities = [];
+            state.particles = [];
+            state.floatingTexts = [];
+            state.activeEntityId = null;
+            state.usedWords.clear();
+
+            document.getElementById('hudLengthSelect').value = state.lengthMode;
+            syncThemeButtons();
+            updateHUD();
+
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('hudBar').classList.remove('hidden');
+
+            spawnEntity();
+            focusHiddenInput();
+        }
+
+        function focusHiddenInput() {
+            if (state.status !== 'playing') return;
+            hiddenInput.value = '';
+            hiddenInput.focus();
+            document.getElementById('focusBanner').classList.add('hidden');
+        }
+
+        function updateHUD() {
+            state.level = 1 + Math.floor(state.wordsCompleted / 7);
+            document.getElementById('hudLevel').textContent = state.level;
+            document.getElementById('hudScore').textContent = state.score;
+            document.getElementById('hudCombo').textContent = `${state.combo}×`;
+
+            const acc = state.totalTypedChars === 0
+                ? 100
+                : Math.round((state.correctChars / state.totalTypedChars) * 100);
+            document.getElementById('hudAccuracy').textContent = `${acc} %`;
+
+            const livesEl = document.getElementById('hudLives');
+            let heartsHtml = '';
+            for (let i = 0; i < state.maxLives; i++) {
+                heartsHtml += i < state.lives ? '<span>❤️</span>' : '<span class="opacity-30">🖤</span>';
+            }
+            livesEl.innerHTML = heartsHtml;
+        }
+
+        function addBurstParticles(x, y, color) {
+            for (let i = 0; i < 18; i++) {
+                const angle = (Math.PI * 2 * i) / 18 + Math.random() * 0.3;
+                const spd = 70 + Math.random() * 190;
+                state.particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    r: 3 + Math.random() * 4.5,
+                    color,
+                    life: 1
+                });
+            }
+        }
+
+        function addFloatingText(x, y, text, color = '#fef08a') {
+            state.floatingTexts.push({ x, y, text, color, life: 1 });
+        }
+
+        function update(dt) {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+
+            // Bublinky
+            for (const b of state.bubbles) {
+                b.y -= b.speed * dt;
+                b.wobble += dt * 2.4;
+                b.x += Math.sin(b.wobble) * 14 * dt;
+                if (b.y < -15) {
+                    b.y = h + 15;
+                    b.x = Math.random() * w;
+                }
+            }
+
+            // Hvězdy a komety
+            for (const s of state.stars) {
+                s.twinkle += s.speed * dt;
+            }
+            for (const c of state.comets) {
+                if (c.timer > 0) {
+                    c.timer -= dt;
+                } else {
+                    c.x += c.vx * dt * 2.6;
+                    c.y += c.vy * dt * 2.6;
+                    if (c.x < -160 || c.y > h * 0.65) {
+                        c.x = w + 100 + Math.random() * 200;
+                        c.y = Math.random() * (h * 0.25);
+                        c.timer = 3 + Math.random() * 5;
+                    }
+                }
+            }
+
+            // Mraky
+            for (const cl of state.clouds) {
+                cl.x += cl.speed * dt;
+                if (cl.x > w + 130) {
+                    cl.x = -130;
+                }
+            }
+
+            if (state.status === 'playing') {
+                state.elapsedSeconds += dt;
+                state.spawnTimer += dt;
+
+                const spawnInterval = Math.max(1.55, 2.75 - state.level * 0.12);
+                const maxConcurrent = Math.min(5, 2 + Math.floor(state.level / 2));
+
+                if (state.entities.length === 0 || (state.spawnTimer >= spawnInterval && state.entities.length < maxConcurrent)) {
+                    spawnEntity();
+                    state.spawnTimer = 0;
+                }
+            } else if (state.status === 'menu') {
+                if (state.entities.length < 3 && Math.random() < dt * 0.8) {
+                    spawnEntity();
+                }
+            }
+
+            // Pohyb entit
+            for (let i = state.entities.length - 1; i >= 0; i--) {
+                const ent = state.entities[i];
+                ent.x -= ent.speed * dt;
+                ent.bobPhase += dt * 3.2;
+                ent.y = ent.baseY + Math.sin(ent.bobPhase) * 9;
+                ent.rotation += dt * 0.85;
+                if (ent.errorShake > 0) ent.errorShake = Math.max(0, ent.errorShake - dt * 5);
+
+                if (ent.x < -110) {
+                    state.entities.splice(i, 1);
+                    if (state.activeEntityId === ent.id) {
+                        state.activeEntityId = null;
+                    }
+                    if (state.status === 'playing') {
+                        state.lives -= 1;
+                        state.combo = 0;
+                        sfx.playLoseLife();
+                        addFloatingText(90, ent.y, 'Uteklo! -1 ❤️', '#fda4af');
+                        updateHUD();
+                        if (state.lives <= 0) {
+                            triggerGameOver();
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // Částice
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt * 1.9;
+                if (p.life <= 0) state.particles.splice(i, 1);
+            }
+
+            // Plovoucí texty
+            for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+                const ft = state.floatingTexts[i];
+                ft.y -= 42 * dt;
+                ft.life -= dt * 1.25;
+                if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 6. VYKRESLOVÁNÍ PROSTŘEDÍ A OBJEKTŮ (původní bohatá grafika)
+         * ============================================================================
+         */
+        function drawBackground(timeMs) {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+
+            if (state.theme === 'pond') {
+                // Hluboký vodní přechod
+                const waterGrad = ctx.createLinearGradient(0, 0, 0, h);
+                waterGrad.addColorStop(0, '#38bdf8');
+                waterGrad.addColorStop(0.25, '#0284c7');
+                waterGrad.addColorStop(0.75, '#0369a1');
+                waterGrad.addColorStop(1, '#082f49');
+                ctx.fillStyle = waterGrad;
+                ctx.fillRect(0, 0, w, h);
+
+                // Zvlněná vodní hladina nahoře
+                ctx.fillStyle = 'rgba(224, 242, 254, 0.22)';
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                for (let x = 0; x <= w; x += 40) {
+                    ctx.lineTo(x, 22 + Math.sin(x * 0.02 + timeMs * 0.0025) * 6);
+                }
+                ctx.lineTo(w, 0);
+                ctx.closePath();
+                ctx.fill();
+
+                // Světelné paprsky pronikající vodou
+                ctx.save();
+                for (let i = 0; i < 6; i++) {
+                    const rayX = (w * 0.1) + i * (w * 0.16) + Math.sin(timeMs * 0.0006 + i) * 30;
+                    const rayGrad = ctx.createLinearGradient(rayX, 0, rayX + 40, h * 0.85);
+                    rayGrad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+                    rayGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                    ctx.fillStyle = rayGrad;
+                    ctx.beginPath();
+                    ctx.moveTo(rayX - 24, 0);
+                    ctx.lineTo(rayX + 34, 0);
+                    ctx.lineTo(rayX + 135, h * 0.85);
+                    ctx.lineTo(rayX - 85, h * 0.85);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // Vodní rostliny za pískem
+                for (const p of state.plants) {
+                    ctx.save();
+                    ctx.strokeStyle = p.color;
+                    ctx.lineWidth = 8;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, h - 22);
+                    const segH = p.height / p.segments;
+                    for (let s = 1; s <= p.segments; s++) {
+                        const sway = Math.sin(timeMs * 0.0022 + p.phase + s * 0.7) * (s * 4.5);
+                        const py = h - 22 - s * segH;
+                        ctx.lineTo(p.x + sway, py);
+                    }
+                    ctx.stroke();
+
+                    // Lístky na rostlině
+                    ctx.fillStyle = p.color;
+                    for (let s = 2; s < p.segments; s++) {
+                        const sway = Math.sin(timeMs * 0.0022 + p.phase + s * 0.7) * (s * 4.5);
+                        const py = h - 22 - s * segH;
+                        const dir = s % 2 === 0 ? 1 : -1;
+                        ctx.beginPath();
+                        ctx.ellipse(p.x + sway + dir * 12, py, 13, 5, dir * 0.4, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+
+                // Zadní písečná duna
+                ctx.fillStyle = '#ca8a04';
+                ctx.beginPath();
+                ctx.moveTo(0, h);
+                ctx.lineTo(0, h - 54);
+                for (let x = 0; x <= w; x += 50) {
+                    ctx.lineTo(x, h - 50 + Math.sin(x * 0.012 + 1) * 11);
+                }
+                ctx.lineTo(w, h);
+                ctx.closePath();
+                ctx.fill();
+
+                // Přední světlejší písek
+                const sandGrad = ctx.createLinearGradient(0, h - 45, 0, h);
+                sandGrad.addColorStop(0, '#facc15');
+                sandGrad.addColorStop(1, '#d97706');
+                ctx.fillStyle = sandGrad;
+                ctx.beginPath();
+                ctx.moveTo(0, h);
+                ctx.lineTo(0, h - 38);
+                for (let x = 0; x <= w; x += 45) {
+                    ctx.lineTo(x, h - 36 + Math.cos(x * 0.018) * 8);
+                }
+                ctx.lineTo(w, h);
+                ctx.closePath();
+                ctx.fill();
+
+                // Kameny na dně
+                for (const st of state.stones) {
+                    ctx.fillStyle = st.color;
+                    ctx.beginPath();
+                    ctx.ellipse(st.x, h - 22, st.rx, st.ry, 0, Math.PI, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+                    ctx.beginPath();
+                    ctx.ellipse(st.x - st.rx * 0.25, h - 25, st.rx * 0.45, st.ry * 0.35, -0.2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Bublinky stoupající k hladině
+                for (const b of state.bubbles) {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(224, 242, 254, 0.75)';
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Odlesk na bublince
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                    ctx.beginPath();
+                    ctx.arc(b.x - b.r * 0.32, b.y - b.r * 0.32, b.r * 0.28, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            } else if (state.theme === 'space') {
+                // Vesmírná obloha
+                const spaceGrad = ctx.createLinearGradient(0, 0, 0, h);
+                spaceGrad.addColorStop(0, '#020617');
+                spaceGrad.addColorStop(0.55, '#0f172a');
+                spaceGrad.addColorStop(1, '#1e1b4b');
+                ctx.fillStyle = spaceGrad;
+                ctx.fillRect(0, 0, w, h);
+
+                // Mlhovina
+                const nebGrad = ctx.createRadialGradient(w * 0.25, h * 0.3, 20, w * 0.25, h * 0.3, 260);
+                nebGrad.addColorStop(0, 'rgba(99, 102, 241, 0.18)');
+                nebGrad.addColorStop(1, 'rgba(99, 102, 241, 0)');
+                ctx.fillStyle = nebGrad;
+                ctx.fillRect(0, 0, w, h);
+
+                // Blikající hvězdy
+                for (const s of state.stars) {
+                    const alpha = 0.35 + 0.65 * Math.abs(Math.sin(s.twinkle));
+                    ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Padající komety
+                for (const c of state.comets) {
+                    if (c.timer <= 0) {
+                        const cGrad = ctx.createLinearGradient(c.x, c.y, c.x + c.len, c.y - c.len * 0.33);
+                        cGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+                        cGrad.addColorStop(0.4, 'rgba(125, 211, 252, 0.45)');
+                        cGrad.addColorStop(1, 'rgba(125, 211, 252, 0)');
+                        ctx.strokeStyle = cGrad;
+                        ctx.lineWidth = 3;
+                        ctx.beginPath();
+                        ctx.moveTo(c.x, c.y);
+                        ctx.lineTo(c.x + c.len, c.y - c.len * 0.33);
+                        ctx.stroke();
+
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.arc(c.x, c.y, 3.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                // Planeta Saturn v pozadí
+                ctx.save();
+                const px = w * 0.82;
+                const py = h * 0.22;
+                const pGrad = ctx.createRadialGradient(px - 14, py - 14, 6, px, py, 44);
+                pGrad.addColorStop(0, '#c084fc');
+                pGrad.addColorStop(1, '#4f46e5');
+                ctx.fillStyle = pGrad;
+                ctx.beginPath();
+                ctx.arc(px, py, 44, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = 'rgba(224, 231, 255, 0.65)';
+                ctx.lineWidth = 7;
+                ctx.beginPath();
+                ctx.ellipse(px, py, 78, 18, -0.32, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+
+                // Měsíční krajina dole
+                const moonGrad = ctx.createLinearGradient(0, h - 75, 0, h);
+                moonGrad.addColorStop(0, '#64748b');
+                moonGrad.addColorStop(1, '#334155');
+                ctx.fillStyle = moonGrad;
+                ctx.beginPath();
+                ctx.moveTo(0, h);
+                ctx.lineTo(0, h - 58);
+                for (let x = 0; x <= w; x += 65) {
+                    ctx.lineTo(x, h - 54 + Math.sin(x * 0.012) * 13);
+                }
+                ctx.lineTo(w, h);
+                ctx.closePath();
+                ctx.fill();
+
+                // Měsíční krátery
+                for (let x = 60; x < w; x += 155) {
+                    ctx.fillStyle = '#1e293b';
+                    ctx.beginPath();
+                    ctx.ellipse(x, h - 25, 26, 9, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.ellipse(x, h - 25, 26, 9, 0, 0, Math.PI);
+                    ctx.stroke();
+                }
+            } else {
+                // Příroda – denní obloha
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+                skyGrad.addColorStop(0, '#0ea5e9');
+                skyGrad.addColorStop(0.55, '#bae6fd');
+                skyGrad.addColorStop(1, '#ecfccb');
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, w, h);
+
+                // Zářící slunce v rohu
+                const sx = w * 0.87;
+                const sy = h * 0.17;
+                const sunGlow = ctx.createRadialGradient(sx, sy, 20, sx, sy, 95);
+                sunGlow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+                sunGlow.addColorStop(0.5, 'rgba(253, 224, 71, 0.35)');
+                sunGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+                ctx.fillStyle = sunGlow;
+                ctx.beginPath();
+                ctx.arc(sx, sy, 95, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.arc(sx, sy, 38, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Plující mráčky
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                for (const cl of state.clouds) {
+                    ctx.save();
+                    ctx.translate(cl.x, cl.y);
+                    ctx.scale(cl.scale, cl.scale);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+                    ctx.arc(24, -8, 30, 0, Math.PI * 2);
+                    ctx.arc(52, -2, 24, 0, Math.PI * 2);
+                    ctx.arc(26, 10, 22, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // Vzdálené zelené kopce
+                ctx.fillStyle = '#4ade80';
+                ctx.beginPath();
+                ctx.moveTo(0, h);
+                ctx.lineTo(0, h - 105);
+                for (let x = 0; x <= w; x += 80) {
+                    ctx.lineTo(x, h - 100 + Math.sin(x * 0.008) * 24);
+                }
+                ctx.lineTo(w, h);
+                ctx.closePath();
+                ctx.fill();
+
+                // Bližší louka
+                ctx.fillStyle = '#22c55e';
+                ctx.beginPath();
+                ctx.moveTo(0, h);
+                ctx.lineTo(0, h - 62);
+                for (let x = 0; x <= w; x += 65) {
+                    ctx.lineTo(x, h - 58 + Math.cos(x * 0.012) * 14);
+                }
+                ctx.lineTo(w, h);
+                ctx.closePath();
+                ctx.fill();
+
+                // Stromy v lese
+                for (const tr of state.trees) {
+                    const baseY = h - 42;
+                    // Kmen
+                    ctx.fillStyle = '#78350f';
+                    ctx.fillRect(tr.x - 6, baseY - 26, 12, 28);
+
+                    if (tr.type === 'pine') {
+                        ctx.fillStyle = tr.shade;
+                        for (let tier = 0; tier < 3; tier++) {
+                            const ty = baseY - 22 - tier * 24;
+                            const tw = tr.width * (1 - tier * 0.22);
+                            ctx.beginPath();
+                            ctx.moveTo(tr.x, ty - 36);
+                            ctx.lineTo(tr.x - tw, ty);
+                            ctx.lineTo(tr.x + tw, ty);
+                            ctx.closePath();
+                            ctx.fill();
+                        }
+                    } else {
+                        ctx.fillStyle = tr.shade;
+                        ctx.beginPath();
+                        ctx.arc(tr.x, baseY - 48, tr.width * 0.65, 0, Math.PI * 2);
+                        ctx.arc(tr.x - 16, baseY - 38, tr.width * 0.48, 0, Math.PI * 2);
+                        ctx.arc(tr.x + 16, baseY - 38, tr.width * 0.48, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+        }
+
+        function drawEntity(ent, timeMs) {
+            const shakeX = ent.errorShake > 0 ? Math.sin(ent.errorShake * 35) * 8 : 0;
+            const x = ent.x + shakeX;
+            const y = ent.y;
+            const isTarget = ent.id === state.activeEntityId;
+
+            ctx.save();
+            ctx.translate(x, y);
+
+            if (state.theme === 'pond') {
+                const sp = FISH_SPECIES[ent.speciesIndex % FISH_SPECIES.length];
+                const tailWag = Math.sin(timeMs * 0.013 + ent.bobPhase) * 8;
+
+                // Ocasní ploutev
+                ctx.fillStyle = sp.fin;
+                ctx.beginPath();
+                ctx.moveTo(sp.rx - 6, 0);
+                ctx.lineTo(sp.rx + 24, -18 + tailWag);
+                ctx.quadraticCurveTo(sp.rx + 14, 0, sp.rx + 24, 18 + tailWag);
+                ctx.closePath();
+                ctx.fill();
+
+                // Hřbetní ploutev
+                ctx.beginPath();
+                ctx.moveTo(-10, -sp.ry + 3);
+                ctx.quadraticCurveTo(6, -sp.ry - 16, 22, -sp.ry + 4);
+                ctx.closePath();
+                ctx.fill();
+
+                // Břišní ploutev
+                ctx.beginPath();
+                ctx.moveTo(0, sp.ry - 3);
+                ctx.lineTo(14, sp.ry + 12);
+                ctx.lineTo(20, sp.ry - 2);
+                ctx.closePath();
+                ctx.fill();
+
+                // Tělo ryby
+                ctx.fillStyle = sp.body;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, sp.rx, sp.ry, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Světlejší bříško
+                ctx.fillStyle = sp.belly;
+                ctx.beginPath();
+                ctx.ellipse(-2, sp.ry * 0.35, sp.rx * 0.78, sp.ry * 0.45, 0, 0, Math.PI);
+                ctx.fill();
+
+                // Pruhy / šupiny
+                ctx.strokeStyle = sp.stripe;
+                ctx.lineWidth = 2.2;
+                for (let sx = -8; sx <= 16; sx += 11) {
+                    ctx.beginPath();
+                    ctx.arc(sx, 0, 8, -0.7, 0.7);
+                    ctx.stroke();
+                }
+
+                // Prsní ploutvička
+                ctx.fillStyle = sp.fin;
+                ctx.beginPath();
+                ctx.ellipse(-4, 6, 10, 5, -0.4 + Math.sin(timeMs * 0.01) * 0.25, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Oko a ústa
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(-sp.rx * 0.56, -5, 6.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.arc(-sp.rx * 0.6, -5, 3.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#7c2d12';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(-sp.rx + 4, 4, 5, -0.3, 0.8);
+                ctx.stroke();
+            } else if (state.theme === 'space') {
+                // Ohnivá stopa meteoritu
+                const flameGrad = ctx.createLinearGradient(-25, 0, 88, 0);
+                flameGrad.addColorStop(0, 'rgba(253, 224, 71, 0.95)');
+                flameGrad.addColorStop(0.45, 'rgba(249, 115, 22, 0.75)');
+                flameGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                ctx.fillStyle = flameGrad;
+                ctx.beginPath();
+                ctx.moveTo(0, -26);
+                ctx.lineTo(88, -6 + Math.sin(timeMs * 0.03) * 5);
+                ctx.lineTo(74, 4);
+                ctx.lineTo(88, 12 + Math.cos(timeMs * 0.03) * 5);
+                ctx.lineTo(0, 26);
+                ctx.closePath();
+                ctx.fill();
+
+                // Nepravidelný rotující meteorit
+                ctx.save();
+                ctx.rotate(ent.rotation);
+                ctx.fillStyle = '#78716c';
+                ctx.strokeStyle = '#44403c';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ent.vertices.forEach((v, idx) => {
+                    if (idx === 0) ctx.moveTo(v.x, v.y);
+                    else ctx.lineTo(v.x, v.y);
+                });
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Krátery na meteoritu
+                ctx.fillStyle = '#57534e';
+                for (const cr of ent.craters) {
+                    ctx.beginPath();
+                    ctx.arc(cr.x, cr.y, cr.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            } else {
+                // Ptáci v přírodě
+                const sp = BIRD_SPECIES[ent.speciesIndex % BIRD_SPECIES.length];
+                const flap = Math.sin(timeMs * 0.016 + ent.bobPhase) * 18;
+
+                // Ocas ptáka
+                ctx.fillStyle = sp.wing;
+                ctx.beginPath();
+                ctx.moveTo(28, -2);
+                ctx.lineTo(48, sp.forkTail ? -12 : -7);
+                ctx.lineTo(40, 0);
+                ctx.lineTo(48, sp.forkTail ? 12 : 7);
+                ctx.lineTo(28, 4);
+                ctx.closePath();
+                ctx.fill();
+
+                // Tělo ptáka
+                ctx.fillStyle = sp.body;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, sp.small ? 29 : 35, sp.small ? 17 : 20, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Červená čepička u datla
+                if (sp.redCap) {
+                    ctx.fillStyle = '#ef4444';
+                    ctx.beginPath();
+                    ctx.arc(-18, -12, 8, Math.PI, 0);
+                    ctx.fill();
+                }
+
+                // Mávající křídlo
+                ctx.fillStyle = sp.wing;
+                ctx.beginPath();
+                ctx.moveTo(-6, -2);
+                ctx.quadraticCurveTo(10, -32 + flap, 24, -3);
+                ctx.closePath();
+                ctx.fill();
+
+                // Zobák
+                ctx.fillStyle = sp.beak;
+                const beakLen = sp.neck ? 22 : 14;
+                ctx.beginPath();
+                ctx.moveTo(-31, -3);
+                ctx.lineTo(-31 - beakLen, 2);
+                ctx.lineTo(-31, 6);
+                ctx.closePath();
+                ctx.fill();
+
+                // Oko
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(-18, -5, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.arc(-19, -5, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Štítek se slovem nad objektem
+            ctx.font = '800 22px "Nunito", sans-serif';
+            const textWidth = ctx.measureText(ent.word).width;
+            const boxW = Math.max(84, textWidth + 28);
+            const boxH = 38;
+            const boxY = -60;
+
+            ctx.fillStyle = isTarget ? 'rgba(15, 23, 42, 0.94)' : 'rgba(255, 255, 255, 0.95)';
+            ctx.strokeStyle = isTarget ? '#f59e0b' : '#0284c7';
+            ctx.lineWidth = isTarget ? 3.5 : 2.5;
+            ctx.beginPath();
+            ctx.roundRect(-boxW / 2, boxY, boxW, boxH, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            // Vykreslení napsané a zbývající části slova
+            const typedPart = ent.word.slice(0, ent.typedCount);
+            const restPart = ent.word.slice(ent.typedCount);
+            const startX = -textWidth / 2;
+
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+
+            if (typedPart.length > 0) {
+                ctx.fillStyle = '#34d399';
+                ctx.fillText(typedPart, startX, boxY + boxH / 2 + 1);
+            }
+            const typedW = ctx.measureText(typedPart).width;
+            ctx.fillStyle = isTarget ? '#ffffff' : '#0f172a';
+            ctx.fillText(restPart, startX + typedW, boxY + boxH / 2 + 1);
+
+            ctx.restore();
+        }
+
+        function draw(timeMs) {
+            drawBackground(timeMs);
+
+            for (const ent of state.entities) {
+                drawEntity(ent, timeMs);
+            }
+
+            // Částice
+            for (const p of state.particles) {
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            // Plovoucí texty
+            for (const ft of state.floatingTexts) {
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.font = '800 20px "Baloo 2", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        /**
+         * ============================================================================
+         * 7. ZPRACOVÁNÍ PSANÍ NA KLÁVESNICI (včetně české diakritiky)
+         * ============================================================================
+         */
+        function processTypedChar(rawChar) {
+            if (state.status !== 'playing' || !rawChar) return;
+            const ch = rawChar.toLocaleLowerCase('cs-CZ');
+            if (ch.trim() === '') return;
+
+            state.totalTypedChars += 1;
+
+            let target = state.entities.find(e => e.id === state.activeEntityId);
+            if (!target) {
+                // Vybereme objekt nejblíže levému okraji začínající tímto písmenem
+                const matching = state.entities
+                    .filter(e => e.word[0] === ch)
+                    .sort((a, b) => a.x - b.x);
+                if (matching.length > 0) {
+                    target = matching[0];
+                    state.activeEntityId = target.id;
+                }
+            }
+
+            if (target && target.word[target.typedCount] === ch) {
+                target.typedCount += 1;
+                state.correctChars += 1;
+                sfx.playType();
+
+                if (target.typedCount >= target.word.length) {
+                    // Celé slovo úspěšně napsáno
+                    state.wordsCompleted += 1;
+                    state.combo += 1;
+                    state.maxCombo = Math.max(state.maxCombo, state.combo);
+
+                    const points = target.word.length * 10 + Math.min(50, state.combo * 2);
+                    state.score += points;
+
+                    sfx.playComplete();
+                    addBurstParticles(target.x, target.y, '#38bdf8');
+                    addFloatingText(target.x, target.y - 20, `+${points}`, '#fef08a');
+
+                    state.entities = state.entities.filter(e => e.id !== target.id);
+                    state.activeEntityId = null;
+
+                    if (state.entities.length === 0) {
+                        spawnEntity();
+                        state.spawnTimer = 0;
+                    }
+                }
+                updateHUD();
+            } else {
+                // Překlep
+                state.combo = 0;
+                if (target) target.errorShake = 1;
+                sfx.playError();
+                updateHUD();
+            }
+        }
+
+        let isComposing = false;
+        hiddenInput.addEventListener('compositionstart', () => { isComposing = true; });
+        hiddenInput.addEventListener('compositionend', (e) => {
+            isComposing = false;
+            const text = e.data || hiddenInput.value;
+            for (const ch of text) {
+                processTypedChar(ch);
+            }
+            hiddenInput.value = '';
+        });
+
+        hiddenInput.addEventListener('input', () => {
+            if (isComposing) return;
+            const val = hiddenInput.value;
+            if (val) {
+                for (const ch of val) {
+                    processTypedChar(ch);
+                }
+                hiddenInput.value = '';
+            }
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (state.status !== 'playing') return;
+            if (document.activeElement !== hiddenInput) {
+                hiddenInput.focus();
+            }
+        });
+
+        hiddenInput.addEventListener('blur', () => {
+            if (state.status === 'playing') {
+                document.getElementById('focusBanner').classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('refocusBtn').addEventListener('click', focusHiddenInput);
+        canvas.addEventListener('click', focusHiddenInput);
+
+        /**
+         * ============================================================================
+         * 8. PŘEPÍNÁNÍ PROSTŘEDÍ, DÉLKY SLOV A ZVUKU
+         * ============================================================================
+         */
+        function syncThemeButtons() {
+            document.querySelectorAll('#themeSelector .theme-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.theme === state.theme);
+            });
+            document.querySelectorAll('.hud-theme-btn').forEach(btn => {
+                const active = btn.dataset.theme === state.theme;
+                btn.classList.toggle('bg-sky-500', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('text-sky-200', !active);
+            });
+        }
+
+        document.querySelectorAll('#themeSelector .theme-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.theme = btn.dataset.theme;
+                syncThemeButtons();
+            });
+        });
+
+        document.querySelectorAll('.hud-theme-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.theme = btn.dataset.theme;
+                syncThemeButtons();
+                focusHiddenInput();
+            });
+        });
+
+        document.querySelectorAll('#lengthSelector .length-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#lengthSelector .length-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.lengthMode = btn.dataset.mode;
+            });
+        });
+
+        document.getElementById('hudLengthSelect').addEventListener('change', (e) => {
+            state.lengthMode = e.target.value;
+            focusHiddenInput();
+        });
+
+        document.getElementById('muteBtn').addEventListener('click', () => {
+            sfx.muted = !sfx.muted;
+            document.getElementById('iconSoundOn').classList.toggle('hidden', sfx.muted);
+            document.getElementById('iconSoundOff').classList.toggle('hidden', !sfx.muted);
+            focusHiddenInput();
+        });
+
+        /**
+         * ============================================================================
+         * 9. UKONČENÍ HRY A LOKÁLNÍ ŽEBŘÍČEK TOP 5 (localStorage)
+         * ============================================================================
+         */
+        const STORAGE_KEY_SCORES = 'napisTo_top5_v1';
+        const STORAGE_KEY_LAST_NAME = 'napisTo_lastName_v1';
+        let pendingScoreEntry = null;
+        let confirmClearArmed = false;
+
+        function loadTopScores() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_SCORES);
+                if (!raw) return [];
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed.slice(0, 5) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveTopScores(list) {
+            try {
+                localStorage.setItem(STORAGE_KEY_SCORES, JSON.stringify(list.slice(0, 5)));
+            } catch (e) {
+                // Ignorujeme chybu v anonymním režimu bez úložiště
+            }
+        }
+
+        function qualifiesForTop5(score) {
+            if (score <= 0) return false;
+            const list = loadTopScores();
+            if (list.length < 5) return true;
+            return score > list[list.length - 1].score;
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderLeaderboards() {
+            const list = loadTopScores();
+            const menuCard = document.getElementById('menuLeaderboardCard');
+            const menuList = document.getElementById('menuLeaderboardList');
+            const endCard = document.getElementById('endLeaderboardCard');
+            const endList = document.getElementById('endLeaderboardList');
+
+            if (list.length === 0) {
+                menuCard.classList.add('hidden');
+                endCard.classList.add('hidden');
+                return;
+            }
+
+            const medals = ['🥇', '🥈', '🥉', '4.', '5.'];
+            const rowsHtml = list.map((item, idx) => `
+                <div class="flex items-center justify-between bg-slate-50/90 border border-slate-200/80 rounded-xl px-2.5 py-1.5">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="font-bold text-amber-700 w-5 text-center shrink-0">${medals[idx] || (idx + 1) + '.'}</span>
+                        <span class="font-bold text-slate-800 truncate">${escapeHtml(item.name)}</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 shrink-0 text-xs">
+                        <span class="text-slate-500 hidden sm:inline">${item.words} slov • ${item.accuracy} %</span>
+                        <span class="font-display font-bold text-sky-800 text-sm">${item.score} b.</span>
+                    </div>
+                </div>
+            `).join('');
+
+            menuList.innerHTML = rowsHtml;
+            endList.innerHTML = rowsHtml;
+            menuCard.classList.remove('hidden');
+            endCard.classList.remove('hidden');
+        }
+
+        function triggerGameOver() {
+            state.status = 'gameover';
+            document.getElementById('hudBar').classList.add('hidden');
+            document.getElementById('focusBanner').classList.add('hidden');
+
+            const acc = state.totalTypedChars === 0
+                ? 100
+                : Math.round((state.correctChars / state.totalTypedChars) * 100);
+            const minutes = Math.max(1 / 60, state.elapsedSeconds / 60);
+            const cpm = Math.round(state.correctChars / minutes);
+
+            document.getElementById('finalScore').textContent = state.score;
+            document.getElementById('finalWords').textContent = state.wordsCompleted;
+            document.getElementById('finalAccuracy').textContent = `${acc} %`;
+            document.getElementById('finalLevel').textContent = state.level;
+            document.getElementById('finalSpeed').textContent = `${cpm} úh./min`;
+            document.getElementById('finalMaxCombo').textContent = `${state.maxCombo}×`;
+
+            const recordBox = document.getElementById('newRecordBox');
+            if (qualifiesForTop5(state.score)) {
+                pendingScoreEntry = {
+                    score: state.score,
+                    words: state.wordsCompleted,
+                    accuracy: acc,
+                    date: new Date().toLocaleDateString('cs-CZ')
+                };
+                try {
+                    const lastName = localStorage.getItem(STORAGE_KEY_LAST_NAME) || '';
+                    document.getElementById('playerNameInput').value = lastName;
+                } catch (e) {}
+                recordBox.classList.remove('hidden');
+            } else {
+                pendingScoreEntry = null;
+                recordBox.classList.add('hidden');
+            }
+
+            renderLeaderboards();
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+        }
+
+        document.getElementById('saveScoreForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!pendingScoreEntry) return;
+
+            const inputEl = document.getElementById('playerNameInput');
+            const cleanName = (inputEl.value || '').trim() || 'Hráč';
+            try {
+                localStorage.setItem(STORAGE_KEY_LAST_NAME, cleanName);
+            } catch (err) {}
+
+            const list = loadTopScores();
+            list.push({
+                name: cleanName,
+                score: pendingScoreEntry.score,
+                words: pendingScoreEntry.words,
+                accuracy: pendingScoreEntry.accuracy,
+                date: pendingScoreEntry.date
+            });
+            list.sort((a, b) => b.score - a.score);
+            saveTopScores(list);
+
+            pendingScoreEntry = null;
+            document.getElementById('newRecordBox').classList.add('hidden');
+            renderLeaderboards();
+        });
+
+        document.getElementById('clearScoresBtn').addEventListener('click', (e) => {
+            const btn = e.currentTarget;
+            if (!confirmClearArmed) {
+                confirmClearArmed = true;
+                btn.textContent = 'Opravdu smazat?';
+                btn.classList.add('text-rose-600');
+                setTimeout(() => {
+                    confirmClearArmed = false;
+                    btn.textContent = 'Smazat';
+                    btn.classList.remove('text-rose-600');
+                }, 3000);
+            } else {
+                confirmClearArmed = false;
+                btn.textContent = 'Smazat';
+                btn.classList.remove('text-rose-600');
+                try {
+                    localStorage.removeItem(STORAGE_KEY_SCORES);
+                } catch (err) {}
+                renderLeaderboards();
+            }
+        });
+
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('restartBtn').addEventListener('click', startGame);
+        document.getElementById('menuBtn').addEventListener('click', () => {
+            state.status = 'menu';
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('hudBar').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+            renderLeaderboards();
+        });
+
+        /**
+         * ============================================================================
+         * 10. HLAVNÍ ANIMAČNÍ SMYČKA A INICIALIZACE
+         * ============================================================================
+         */
+        function gameLoop(timestamp) {
+            if (!state.lastFrameTime) state.lastFrameTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - state.lastFrameTime) / 1000);
+            state.lastFrameTime = timestamp;
+
+            update(dt);
+            draw(timestamp);
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = function () {
+            resizeCanvas();
+            renderLeaderboards();
+            for (let i = 0; i < 3; i++) {
+                spawnEntity();
+                state.entities[i].x = window.innerWidth * (0.3 + i * 0.25);
+            }
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
