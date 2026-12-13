@@ -1,3 +1,4 @@
+[
 {
     "slug": "vesmirna-lod",
     "nazev": "Vesmírná loď",
@@ -6,4 +7,13 @@
     "trida": "6. ročník",
     "popis": "Vyhýbej se asteroidům v jednoduché canvas arkádě.",
     "cesta": "hry/vesmirna-lod/index.html"
-  }
+  },
+{
+    "slug": "vlastiveda",
+    "název" : "Vlastivědný kvíz",
+    "kategorie": "vědomostní",
+    "trida" : "5. ročník",
+    "popis" : "Odpověz na všech 20 otázek vlastivědy páté třídy.",
+    "cesta" : "hry/vlastiveda/kviz-patetridy.html"
+}
+]
