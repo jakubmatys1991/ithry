@@ -24,7 +24,7 @@
     "trida" : "4. ročník",
     "predmet": "Informatika",
     "popis" : "Zkompletuj všechny levely a procvič práci s myší",
-    "cesta" : "hry/mys2/index.html"
+    "cesta" : "hry/mys/index.html"
 },
     {
     "slug": "mys2",
@@ -33,7 +33,7 @@
     "trida" : "4. ročník",
     "predmet": "Informatika",
     "popis" : "Zkompletuj všechny levely a procvič práci s myší 2",
-    "cesta" : "hry/mys/index.html"
+    "cesta" : "hry/mys2/index.html"
 },
     {
     "slug": "klavesnice",
