@@ -6,7 +6,8 @@
     "predmet": "Informatika",
     "trida": "6. ročník",
     "popis": "Vyhýbej se asteroidům v jednoduché canvas arkádě.",
-    "cesta": "hry/vesmirna-lod/index.html"
+    "cesta": "hry/vesmirna-lod/index.html",
+    "autor": "neznámý"
   },
 {
     "slug": "vlastiveda",
@@ -16,6 +17,7 @@
     "trida" : "5. ročník",
     "popis" : "Odpověz na všech 20 otázek vlastivědy páté třídy.",
     "cesta" : "hry/vlastiveda/kviz-patetridy.html"
+    "autor" : "Jakub Matys",
 },
      {
     "slug": "mys",
@@ -24,7 +26,8 @@
     "trida" : "4. ročník",
     "predmet": "Informatika",
     "popis" : "Zkompletuj všechny levely a procvič práci s myší",
-    "cesta" : "hry/mys/index.html"
+    "cesta" : "hry/mys/index.html",
+    "autor" : "David Hromada",
 },
     {
     "slug": "mys2",
@@ -33,7 +36,8 @@
     "trida" : "4. ročník",
     "predmet": "Informatika",
     "popis" : "Zkompletuj všechny levely a procvič práci s myší 2",
-    "cesta" : "hry/mys2/index.html"
+    "cesta" : "hry/mys2/index.html",
+    "autor" : "David Hromada"
 },
     {
     "slug": "klavesnice",
@@ -42,6 +46,7 @@
     "trida" : "4. ročník",
     "predmet": "Informatika",
     "popis" : "Procvičuj psaní na klávesnici a získávej body",
-    "cesta" : "hry/klavesnice/index.html"
+    "cesta" : "hry/klavesnice/index.html",
+    "autor" : "David Hromada",
 }
 ]
