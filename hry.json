@@ -1,10 +1,9 @@
-[
-  {
+{
     "slug": "vesmirna-lod",
     "nazev": "Vesmírná loď",
     "kategorie": "Akční",
+    "predmet": "Informatika",
+    "trida": "6. ročník",
     "popis": "Vyhýbej se asteroidům v jednoduché canvas arkádě.",
     "cesta": "hry/vesmirna-lod/index.html"
   }
-
-]
