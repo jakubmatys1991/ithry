@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poznej naši vlast – Interaktivní hra pro 5. třídu</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        czred: '#d7141a',
+                        czblue: '#11457e',
+                        czgold: '#f59e0b',
+                        czbg: '#f8fafc'
+                    },
+                    fontFamily: {
+                        fredoka: ['Fredoka', 'sans-serif'],
+                        sans: ['Plus Jakarta Sans', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom animations & game styling */
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 50%, #eef2ff 100%);
+            min-height: 100vh;
+        }
+
+        .bounce-gentle {
+            animation: bounceGentle 2s infinite alternate ease-in-out;
+        }
+
+        @keyframes bounceGentle {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-8px); }
+        }
+
+        .pulse-subtle {
+            animation: pulseSubtle 1.5s infinite ease-in-out;
+        }
+
+        @keyframes pulseSubtle {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+
+        .card-shadow {
+            box-shadow: 0 10px 25px -5px rgba(17, 69, 126, 0.1), 0 8px 10px -6px rgba(17, 69, 126, 0.05);
+        }
+
+        .btn-hover {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-hover:active {
+            transform: translateY(1px);
+        }
+
+        /* Confetti canvas overlay */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col justify-between min-h-screen">
+    <!-- Header / Navbar -->
+    <header class="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-czblue to-blue-500 flex items-center justify-center text-white font-bold text-xl shadow-md">
+                    🇨🇿
+                </div>
+                <div>
+                    <h1 class="font-fredoka text-xl sm:text-2xl font-bold text-czblue leading-none">Poznej naši vlast</h1>
+                    <p class="text-xs text-slate-500 font-medium">Interaktivní hra pro 5. třídu</p>
+                </div>
+            </div>
+
+            <!-- Global Score & Sound Toggle -->
+            <div class="flex items-center space-x-4">
+                <div class="bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1.5 rounded-full text-sm font-bold flex items-center space-x-2">
+                    <i class="fa-solid font-bold fa-star text-amber-500"></i>
+                    <span id="global-score">0</span>
+                    <span class="text-xs text-amber-600 font-normal">bodů</span>
+                </div>
+
+                <button id="sound-btn" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors" title="Zapnout/Vypnout zvuky">
+                    <i class="fa-solid fa-volume-high text-sm"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Game Container -->
+    <main class="max-w-4xl mx-auto px-4 py-6 w-full flex-grow flex flex-col justify-center">
+
+        <!-- WELCOME SCREEN -->
+        <div id="welcome-screen" class="bg-white rounded-3xl p-6 sm:p-10 card-shadow text-center relative overflow-hidden my-auto border border-slate-100">
+            <div class="absolute -right-12 -bottom-12 w-48 h-48 bg-blue-100 rounded-full blur-2xl opacity-60 pointer-events-none"></div>
+            <div class="absolute -left-12 -top-12 w-48 h-48 bg-red-100 rounded-full blur-2xl opacity-60 pointer-events-none"></div>
+
+            <div class="inline-block p-4 bg-blue-50 rounded-full mb-4 bounce-gentle border border-blue-100">
+                <span class="text-6xl">🦁</span>
+            </div>
+
+            <h2 class="font-fredoka text-3xl sm:text-4xl font-bold text-slate-800 mb-3">
+                Ahoj mladý cestovateli!
+            </h2>
+            <p class="text-slate-600 max-w-xl mx-auto text-base sm:text-lg mb-8">
+                Vydaj se na dobrodružnou výpravu napříč Českou republikou! Čeká tě <span class="font-bold text-czblue">5 vzrušujících levelů</span> a 20 otázek o naší historii, přírodě, městech a symbolech.
+            </p>
+
+            <!-- Level Roadmap Preview -->
+            <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 mb-8 text-left">
+                <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex sm:flex-col items-center sm:items-start space-x-3 sm:space-x-0 space-y-0 sm:space-y-2">
+                    <span class="text-2xl">🏔️</span>
+                    <div>
+                        <div class="text-xs font-bold text-slate-400">LEVEL 1</div>
+                        <div class="text-sm font-bold text-slate-700">Hory a řeky</div>
+                    </div>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex sm:flex-col items-center sm:items-start space-x-3 sm:space-x-0 space-y-0 sm:space-y-2">
+                    <span class="text-2xl">🏰</span>
+                    <div>
+                        <div class="text-xs font-bold text-slate-400">LEVEL 2</div>
+                        <div class="text-sm font-bold text-slate-700">Historie</div>
+                    </div>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex sm:flex-col items-center sm:items-start space-x-3 sm:space-x-0 space-y-0 sm:space-y-2">
+                    <span class="text-2xl">🛡️</span>
+                    <div>
+                        <div class="text-xs font-bold text-slate-400">LEVEL 3</div>
+                        <div class="text-sm font-bold text-slate-700">Symboly</div>
+                    </div>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex sm:flex-col items-center sm:items-start space-x-3 sm:space-x-0 space-y-0 sm:space-y-2">
+                    <span class="text-2xl">🏙️</span>
+                    <div>
+                        <div class="text-xs font-bold text-slate-400">LEVEL 4</div>
+                        <div class="text-sm font-bold text-slate-700">Kraje ČR</div>
+                    </div>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex sm:flex-col items-center sm:items-start space-x-3 sm:space-x-0 space-y-0 sm:space-y-2">
+                    <span class="text-2xl">👑</span>
+                    <div>
+                        <div class="text-xs font-bold text-slate-400">LEVEL 5</div>
+                        <div class="text-sm font-bold text-slate-700">Finále</div>
+                    </div>
+                </div>
+            </div>
+
+            <button id="start-game-btn" class="btn-hover bg-gradient-to-r from-czblue to-blue-600 hover:from-blue-700 hover:to-czblue text-white font-fredoka font-bold text-xl px-10 py-4 rounded-2xl shadow-lg shadow-blue-500/30 inline-flex items-center space-x-3 cursor-pointer">
+                <span>Zahájit výpravu</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+
+        <!-- PLAYING SCREEN -->
+        <div id="playing-screen" class="hidden flex-col space-y-5">
+            <!-- Level Header & Progress Bar -->
+            <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center space-x-3">
+                    <div id="level-badge-icon" class="w-12 h-12 rounded-2xl bg-blue-100 text-czblue flex items-center justify-center text-2xl font-bold">
+                        🗺️
+                    </div>
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <span id="level-number-badge" class="px-2 py-0.5 bg-blue-100 text-czblue text-xs font-bold rounded-md">LEVEL 1 z 5</span>
+                            <h3 id="level-title" class="font-fredoka text-lg font-bold text-slate-800">Geografie & Hory</h3>
+                        </div>
+                        <p id="level-desc" class="text-xs text-slate-500">Ověř své znalosti o přírodě a povrchu ČR</p>
+                    </div>
+                </div>
+
+                <div class="flex-grow sm:max-w-xs">
+                    <div class="flex justify-between text-xs font-bold text-slate-500 mb-1">
+                        <span>Otázka <span id="current-question-num">1</span> ze 4</span>
+                        <span id="level-progress-percent">25%</span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+                        <div id="progress-bar-fill" class="h-full bg-gradient-to-r from-czblue to-blue-400 rounded-full transition-all duration-500" style="width: 25%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Question Card -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 card-shadow border border-slate-100 relative">
+                
+                <!-- Mascot & Speech Bubble -->
+                <div class="flex items-start space-x-4 mb-6">
+                    <div class="flex-shrink-0">
+                        <div class="w-14 h-14 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center justify-center text-3xl shadow-sm bounce-gentle">
+                            🦁
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 p-4 rounded-2xl rounded-tl-none text-slate-700 text-sm sm:text-base font-medium flex-grow shadow-sm">
+                        <p id="mascot-comment">Čeká tě první úkol! Pozorně si přečti otázku a vyber správnou možnost.</p>
+                    </div>
+                </div>
+
+                <!-- Question Text -->
+                <h2 id="question-text" class="font-fredoka text-xl sm:text-2xl font-bold text-slate-800 mb-6 leading-snug">
+                    Který vrchol je nejvyšším bodem České republiky?
+                </h2>
+
+                <!-- Options Grid -->
+                <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-6">
+                    <!-- Dynamic Answer Buttons will be rendered here -->
+                </div>
+
+                <!-- Feedback Area (Initially Hidden) -->
+                <div id="feedback-card" class="hidden p-4 rounded-2xl border transition-all duration-300">
+                    <div class="flex items-start space-x-3">
+                        <div id="feedback-icon" class="text-2xl mt-0.5"></div>
+                        <div>
+                            <h4 id="feedback-title" class="font-bold text-base mb-1"></h4>
+                            <p id="feedback-text" class="text-sm leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Next / Continue Button -->
+                <div class="mt-6 flex justify-end">
+                    <button id="next-question-btn" class="hidden btn-hover bg-czblue hover:bg-blue-800 text-white font-fredoka font-bold px-7 py-3 rounded-xl shadow-md items-center space-x-2">
+                        <span id="next-btn-text">Další otázka</span>
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- LEVEL SUMMARY SCREEN -->
+        <div id="level-summary-screen" class="hidden bg-white rounded-3xl p-6 sm:p-10 card-shadow text-center my-auto border border-slate-100">
+            <div id="summary-icon" class="text-6xl mb-3">🎉</div>
+            <h2 id="summary-title" class="font-fredoka text-3xl font-bold text-slate-800 mb-2">Level Dokončen!</h2>
+            <p id="summary-subtitle" class="text-slate-600 mb-6">Skvělá práce v této oblasti vlastivědy.</p>
+
+            <!-- Stars display -->
+            <div id="stars-container" class="flex justify-center space-x-3 text-4xl text-amber-400 mb-6">
+                <i class="fa-solid fa-star"></i>
+                <i class="fa-solid fa-star"></i>
+                <i class="fa-solid fa-star"></i>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 max-w-sm mx-auto mb-8 flex justify-around">
+                <div>
+                    <div class="text-xs text-slate-500 font-bold uppercase">Správně</div>
+                    <div id="summary-correct" class="text-2xl font-bold text-emerald-600">4 / 4</div>
+                </div>
+                <div class="border-r border-slate-200"></div>
+                <div>
+                    <div class="text-xs text-slate-500 font-bold uppercase">Body Levelu</div>
+                    <div id="summary-score" class="text-2xl font-bold text-czblue">+400</div>
+                </div>
+            </div>
+
+            <button id="continue-level-btn" class="btn-hover bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-fredoka font-bold text-lg px-8 py-3.5 rounded-2xl shadow-lg shadow-emerald-500/20 inline-flex items-center space-x-2">
+                <span>Pokračovat do dalšího levelu</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+
+        <!-- FINAL CERTIFICATE & RESULTS SCREEN -->
+        <div id="final-screen" class="hidden bg-white rounded-3xl p-6 sm:p-10 card-shadow text-center my-auto border-2 border-amber-300 relative overflow-hidden">
+            <div class="absolute top-0 right-0 transform translate-x-8 -translate-y-8 w-32 h-32 bg-amber-100 rounded-full opacity-50 pointer-events-none"></div>
+            
+            <div class="inline-block p-4 bg-amber-100 text-amber-600 rounded-full mb-4 text-5xl">
+                🏆
+            </div>
+
+            <span class="block font-fredoka text-xs font-bold tracking-widest text-amber-600 uppercase mb-1">VYSVĚDČENÍ MISTRA VLASTIVĚDY</span>
+            <h2 class="font-fredoka text-3xl sm:text-4xl font-bold text-slate-800 mb-2">
+                Gratulujeme, Strážce vlasti!
+            </h2>
+            <p class="text-slate-600 max-w-md mx-auto text-sm sm:text-base mb-6">
+                Úspěšně jsi prošel všech 5 levelů a dokázal jsi, že naši vlast znáš jako své boty.
+            </p>
+
+            <!-- Final Grade Banner -->
+            <div class="bg-gradient-to-r from-blue-900 to-czblue text-white rounded-2xl p-6 max-w-md mx-auto mb-8 shadow-xl text-center relative">
+                <div class="text-xs font-semibold text-blue-200 uppercase tracking-wider mb-1">Výsledná známka z hra-testu</div>
+                <div id="final-grade" class="font-fredoka text-5xl font-bold text-amber-400 mb-1">1</div>
+                <div id="final-grade-title" class="text-sm font-bold text-blue-100 mb-4">Výborně - Zlatá medaile</div>
+
+                <div class="grid grid-cols-2 gap-2 pt-4 border-t border-blue-800/80 text-xs text-blue-200">
+                    <div>Celkové skóre: <span id="final-total-score" class="font-bold text-white text-sm">2000</span></div>
+                    <div>Správné odpovědi: <span id="final-correct-ratio" class="font-bold text-white text-sm">20/20</span></div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row justify-center items-center gap-4">
+                <button id="restart-game-btn" class="btn-hover bg-slate-800 hover:bg-slate-900 text-white font-fredoka font-bold px-8 py-3.5 rounded-2xl shadow-md w-full sm:w-auto inline-flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Hrát znovu</span>
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-4 text-center text-xs text-slate-500 border-t border-slate-200/60 bg-white/50">
+        <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-2">
+            <span>© Vlastivěda pro 5. třídu ZŠ – Česká republika</span>
+            <span class="text-slate-400">Vytvořeno pro výuku a procvičování</span>
+        </div>
+    </footer>
+
+    <!-- Confetti Overlay Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <script>
+        /* ===================================================================
+           GAME DATA & LEVELS SPECIFICATION
+           20 questions mapped into 5 logical progression levels
+           =================================================================== */
+        const GAME_DATA = [
+            {
+                level: 1,
+                title: "Hory, řeky a hranice ČR",
+                badgeIcon: "🏔️",
+                desc: "Zeměpisné znalosti o povrchu a vodstvu České republiky",
+                questions: [
+                    {
+                        question: "Který vrchol je nejvyšším bodem České republiky?",
+                        options: [
+                            "Praděd (1491 m n. m.)",
+                            "Sněžka (1603 m n. m.)",
+                            "Špičák (1202 m n. m.)",
+                            "Lysá hora (1323 m n. m.)"
+                        ],
+                        correctIndex: 1,
+                        explanation: "Sněžka je s výškou 1603 m n. m. nejvyšší horou ČR. Leží v Krkonoších na hranici s Polskem."
+                    },
+                    {
+                        question: "Kolik států bezprostředně sousedí s Českou republikou?",
+                        options: [
+                            "3 státy",
+                            "4 státy",
+                            "5 států",
+                            "6 států"
+                        ],
+                        correctIndex: 1,
+                        explanation: "ČR sousedí se 4 státy: Německem, Polskem, Slovenskem a Rakouskem."
+                    },
+                    {
+                        question: "Která řeka je nejdelší na území České republiky?",
+                        options: [
+                            "Labe",
+                            "Morava",
+                            "Vltava",
+                            "Odra"
+                        ],
+                        correctIndex: 2,
+                        explanation: "Vltava je nejdelší česká řeka s délkou 430 km na našem území. Pramení na Šumavě."
+                    },
+                    {
+                        question: "Které pohoří tvoří přirozenou severozápadní hranici mezi Čechami a Německem?",
+                        options: [
+                            "Šumava",
+                            "Jeseníky",
+                            "Krušné hory",
+                            "Jizerské hory"
+                        ],
+                        correctIndex: 2,
+                        explanation: "Krušné hory se táhnou duž severozápadní hranice s Německem a jsou známé těžbou rud v minulosti."
+                    }
+                ]
+            },
+            {
+                level: 2,
+                title: "Cesta českou historií",
+                badgeIcon: "🏰",
+                desc: "Osobnosti a události, které utvářely náš stát",
+                questions: [
+                    {
+                        question: "Kdo se stal prvním prezidentem Československé republiky roku 1918?",
+                        options: [
+                            "Edvard Beneš",
+                            "Václav Havel",
+                            "Tomáš Garrigue Masaryk",
+                            "Klement Gottwald"
+                        ],
+                        correctIndex: 2,
+                        explanation: "Tomáš Garrigue Masaryk (TGM) byl klíčovou osobností při vzniku ČSR a stal se jejím prvním prezidentem."
+                    },
+                    {
+                        question: "Který panovník založil v roce 1348 univerzitu v Praze a je nazýván „Otcem vlasti“?",
+                        options: [
+                            "Václav IV.",
+                            "Přemysl Otakar II.",
+                            "Karel IV.",
+                            "Jiří z Poděbrad"
+                        ],
+                        correctIndex: 2,
+                        explanation: "Karel IV. byl český král a římský císař, který nechal postavit např. i Karlův most a Hradčany."
+                    },
+                    {
+                        question: "Kdo složil hudbu k české státní hymně „Kde domov můj“?",
+                        options: [
+                            "Josef Kajetán Tyl",
+                            "Bedřich Smetana",
+                            "Antonín Dvořák",
+                            "František Škroup"
+                        ],
+                        correctIndex: 3,
+                        explanation: "Hudbu složil František Škroup. Text napsal Josef Kajetán Tyl pro divadelní hru Fidlovačka."
+                    },
+                    {
+                        question: "Která trojice představuje historické země tvořící území České republiky?",
+                        options: [
+                            "Čechy, Slovensko a Podkarpatská Rus",
+                            "Čechy, Morava a Slezsko",
+                            "Čechy, Lužice a Brandenbursko",
+                            "Morava, Slezsko a Valašsko"
+                        ],
+                        correctIndex: 1,
+                        explanation: "Naše republika se skládá ze tří historických zemí: Čech, Moravy a české části Slezska."
+                    }
+                ]
+            },
+            {
+                level: 3,
+                title: "Symboly a státní svátky",
+                badgeIcon: "🛡️",
+                desc: "Znaky naší národní hrdosti a významné památné dny",
+                questions: [
+                    {
+                        question: "Která dřevina je považována za národní strom České republiky?",
+                        options: [
+                            "Dub letní",
+                            "Lípa srdčitá",
+                            "Smrk ztepilý",
+                            "Bříza bělokorá"
+                        ],
+                        correctIndex: 1,
+                        explanation: "Lípa srdčitá (lipové listy) je naším tradičním národním symbolem už od doby národního obrození."
+                    },
+                    {
+                        question: "Které zvíře se nachází v 1. a 4. poli velkého státního znaku České republiky?",
+                        options: [
+                            "Černá orlice",
+                            "Červeno-stříbrná orlice",
+                            "Stříbrný dvouocasý lev",
+                            "Zlatý jednorožec"
+                        ],
+                        correctIndex: 2,
+                        explanation: "Stříbrný dvouocasý lev se zlatou korunkou představuje historické území Čech."
+                    },
+                    {
+                        question: "Kterou významnou událost si připomínáme státním svátkem 28. října?",
+                        options: [
+                            "Upálení mistra Jana Husa (1415)",
+                            "Vznik samostatného československého státu (1918)",
+                            "Sametovou revoluci (1989)",
+                            "Přijetí Ústavy ČR (1992)"
+                        ],
+                        correctIndex: 1,
+                        explanation: "28. října 1918 vzniklo samostatné Československo po rozpadu Rakouska-Uherska."
+                    },
+                    {
+                        question: "Který státní svátek si připomínáme 17. listopadu?",
+                        options: [
+                            "Den vzniku samostatného československého státu",
+                            "Den slovanských věrozvěstů Cyrila a Metoděje",
+                            "Den boje za svobodu a demokracii a Mezinárodní den studenstva",
+                            "Den české státnosti"
+                        ],
+                        correctIndex: 2,
+                        explanation: "17. listopad je spojen se studentskými protesty v letech 1939 a 1989 (začátek Sametové revoluce)."
+                    }
+                ]
+            },
+            {
+                level: 4,
+                title: "Kraje, města a hospodářství",
+                badgeIcon: "🏙️️",
+                desc: "Správní členění, města a zajímavosti našich regionů",
+                questions: [
+                    {
+                        question: "Které město je krajským městem Jihomoravského kraje?",
+                        options: [
+                            "Olomouc",
+                            "Zlín",
+                            "Brno",
+                            "Ostrava"
+                        ],
+                        correctIndex: 2,
+                        explanation: "Brno je druhým největším městem ČR a sídlem Jihomoravského kraje i Ústavního soudu."
+                    },
+                    {
+                        question: "Které české město je celosvětově známé výrobou automobilů značky Škoda?",
+                        options: [
+                            "Plzeň",
+                            "Mladá Boleslav",
+                            "Pardubice",
+                            "Liberec"
+                        ],
+                        correctIndex: 1,
+                        explanation: "Mladá Boleslav je tradičním centrem automobilového průmyslu v ČR už od dob Václava Laurina a Václava Klementa."
+                    },
+                    {
+                        question: "Kolik samosprávných krajů (včetně hlavního města Prahy) tvoří Českou republiku?",
+                        options: [
+                            "10 krajů",
+                            "12 krajů",
+                            "14 krajů",
+                            "16 krajů"
+                        ],
+                        correctIndex: 2,
+                        explanation: "ČR se dělí na 14 samosprávných krajů. Hlavní město Praha je rovněž samostatným krajem."
+                    },
+                    {
+                        question: "Které z následujících tvrzení o poloze České republiky je správné?",
+                        options: [
+                            "ČR má přímý přístup k Baltickému moři.",
+                            "ČR leží v jihozápadní Evropě.",
+                            "ČR je vnitrozemský stát ve střední Evropě.",
+                            "ČR leží za polárním kruhem."
+                        ],
+                        correctIndex: 2,
+                        explanation: "Česko je vnitrozemský stát (nemá moře) ležící v samém srdci střední Evropy."
+                    }
+                ]
+            },
+            {
+                level: 5,
+                title: "Velké finále: Státní zřízení a příroda",
+                badgeIcon: "👑",
+                desc: "Finálová výzva prověřující pokročilé vlastivědné znalosti",
+                questions: [
+                    {
+                        question: "Jakým typem státu je podle Ústavy Česká republika?",
+                        options: [
+                            "Monarchie",
+                            "Federace",
+                            "Parlamentní republika",
+                            "Prezidentská republika"
+                        ],
+                        correctIndex: 2,
+                        explanation: "ČR je parlamentní republikou, kde hlavní zákonodárnou moc má zvolený Parlament."
+                    },
+                    {
+                        question: "Který státní orgán schvaluje a přijímá zákony v České republice?",
+                        options: [
+                            "Vláda ČR",
+                            "Parlament ČR",
+                            "Ústavní soud",
+                            "Prezident ČR"
+                        ],
+                        correctIndex: 1,
+                        explanation: "Parlament ČR tvoří dvě komory: Poslanecká sněmovna a Senát. Ty schvalují zákony."
+                    },
+                    {
+                        question: "Který národní park byl na území České republiky vyhlášen jako nejstarší?",
+                        options: [
+                            "Národní park Šumava",
+                            "Krkonošský národní park (KRNAP)",
+                            "Národní park Podyjí",
+                            "Národní park České Švýcarsko"
+                        ],
+                        correctIndex: 1,
+                        explanation: "Krkonošský národní park bol vyhlášen už v roce 1963 a chráni vzácnou přírodu nejvyšších českých hor."
+                    },
+                    {
+                        question: "Do kterých moří odtékají řeky z území České republiky?",
+                        options: [
+                            "Do Středozemního, Černého a Baltického moře",
+                            "Do Severního, Baltického a Černého moře",
+                            "Do Severního, Norského a Kaspického moře",
+                            "Pouze do Severního a Černého moře"
+                        ],
+                        correctIndex: 1,
+                        explanation: "Česko je nazýváno střechou Evropy. Voda odtud odtéká do Severního (Labe), Baltického (Odra) a Černého moře (Morava/Dyje)."
+                    }
+                ]
+            }
+        ];
+
+        /* ===================================================================
+           STREAMING_CHUNK:Sound synthesis engine with Web Audio API...
+           =================================================================== */
+        class SoundEngine {
+            constructor() {
+                this.audioCtx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        this.audioCtx = new AudioContext();
+                    }
+                }
+            }
+
+            playCorrect() {
+                if (this.muted || !this.audioCtx) return;
+                const now = this.audioCtx.currentTime;
+                const osc = this.audioCtx.createOscillator();
+                const gain = this.audioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.1); // E5
+                osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.25); // G5
+
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+
+                osc.connect(gain);
+                gain.connect(this.audioCtx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.4);
+            }
+
+            playIncorrect() {
+                if (this.muted || !this.audioCtx) return;
+                const now = this.audioCtx.currentTime;
+                const osc = this.audioCtx.createOscillator();
+                const gain = this.audioCtx.createGain();
+
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now); // A3
+                osc.frequency.linearRampToValueAtTime(164.81, now + 0.25); // E3
+
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+
+                osc.connect(gain);
+                gain.connect(this.audioCtx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.3);
+            }
+
+            playLevelUp() {
+                if (this.muted || !this.audioCtx) return;
+                const notes = [440, 554.37, 659.25, 880];
+                notes.forEach((freq, i) => {
+                    const now = this.audioCtx.currentTime + (i * 0.08);
+                    const osc = this.audioCtx.createOscillator();
+                    const gain = this.audioCtx.createGain();
+
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+                    osc.connect(gain);
+                    gain.connect(this.audioCtx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                });
+            }
+        }
+
+        const sounds = new SoundEngine();
+
+        /* ===================================================================
+           STREAMING_CHUNK:Game state management and DOM reference caching...
+           =================================================================== */
+        let currentLevelIdx = 0;
+        let currentQuestionIdx = 0;
+        let totalScore = 0;
+        let levelCorrectAnswers = 0;
+        let totalCorrectAnswers = 0;
+        let hasAnsweredCurrent = false;
+
+        // Mascot friendly comments
+        const MASCOT_COMMENTS_NEUTRAL = [
+            "Přečti si pečlivě otázku. Určitě to zvládneš!",
+            "Zeměpis a historie naší vlasti jsou plné zajímavostí.",
+            "Zamysli se, co jste se učili ve vlastivědě!",
+            "Vyber odpověď, které nejvíce věříš."
+        ];
+
+        const MASCOT_COMMENTS_CORRECT = [
+            "Výborně! Přesně tak!",
+            "Skvělá práce! Jsi opravdu šikula.",
+            "Správně! Naši vlast znáš moc dobře.",
+            "Perfektní! Jen tak dál!"
+        ];
+
+        const MASCOT_COMMENTS_WRONG = [
+            "Ajej, to nebylo úplně přesně, ale nevadí! Učíme se chybami.",
+            "Nevadí! Podívej se na správné vysvětlení.",
+            "Vedle, ale neztrácej hlavu, příště to vyjde!",
+            "Zkus si zapamatovat správnou odpověď pro příště."
+        ];
+
+        // DOM Elements
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const playingScreen = document.getElementById('playing-screen');
+        const levelSummaryScreen = document.getElementById('level-summary-screen');
+        const finalScreen = document.getElementById('final-screen');
+
+        const startGameBtn = document.getElementById('start-game-btn');
+        const nextQuestionBtn = document.getElementById('next-question-btn');
+        const nextBtnText = document.getElementById('next-btn-text');
+        const continueLevelBtn = document.getElementById('continue-level-btn');
+        const restartGameBtn = document.getElementById('restart-game-btn');
+        const soundBtn = document.getElementById('sound-btn');
+
+        const globalScoreEl = document.getElementById('global-score');
+        const levelBadgeIcon = document.getElementById('level-badge-icon');
+        const levelNumberBadge = document.getElementById('level-number-badge');
+        const levelTitleEl = document.getElementById('level-title');
+        const levelDescEl = document.getElementById('level-desc');
+
+        const currentQuestionNumEl = document.getElementById('current-question-num');
+        const levelProgressPercentEl = document.getElementById('level-progress-percent');
+        const progressBarFill = document.getElementById('progress-bar-fill');
+
+        const mascotCommentEl = document.getElementById('mascot-comment');
+        const questionTextEl = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+
+        const feedbackCard = document.getElementById('feedback-card');
+        const feedbackIcon = document.getElementById('feedback-icon');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackText = document.getElementById('feedback-text');
+
+        /* ===================================================================
+           STREAMING_CHUNK:Implementing game controller functions and answer logic...
+           =================================================================== */
+        
+        // Sound toggle
+        soundBtn.addEventListener('click', () => {
+            sounds.init();
+            sounds.muted = !sounds.muted;
+            soundBtn.innerHTML = sounds.muted 
+                ? '<i class="fa-solid fa-volume-xmark text-sm text-red-500"></i>' 
+                : '<i class="fa-solid fa-volume-high text-sm"></i>';
+        });
+
+        // Start Game
+        startGameBtn.addEventListener('click', () => {
+            sounds.init();
+            resetGame();
+            showScreen(playingScreen);
+            loadQuestion();
+        });
+
+        function resetGame() {
+            currentLevelIdx = 0;
+            currentQuestionIdx = 0;
+            totalScore = 0;
+            totalCorrectAnswers = 0;
+            updateGlobalScore(0);
+        }
+
+        function updateGlobalScore(val) {
+            totalScore = val;
+            globalScoreEl.innerText = totalScore;
+        }
+
+        function showScreen(screen) {
+            welcomeScreen.classList.add('hidden');
+            playingScreen.classList.add('hidden');
+            levelSummaryScreen.classList.add('hidden');
+            finalScreen.classList.add('hidden');
+
+            screen.classList.remove('hidden');
+            if (screen === playingScreen) {
+                screen.classList.add('flex');
+            }
+        }
+
+        function loadQuestion() {
+            hasAnsweredCurrent = false;
+            feedbackCard.classList.add('hidden');
+            nextQuestionBtn.classList.add('hidden');
+
+            const levelData = GAME_DATA[currentLevelIdx];
+            const qData = levelData.questions[currentQuestionIdx];
+
+            // Header info
+            levelBadgeIcon.innerText = levelData.badgeIcon;
+            levelNumberBadge.innerText = `LEVEL ${levelData.level} z 5`;
+            levelTitleEl.innerText = levelData.title;
+            levelDescEl.innerText = levelData.desc;
+
+            // Progress bar
+            const totalLevelQ = levelData.questions.length;
+            currentQuestionNumEl.innerText = currentQuestionIdx + 1;
+            const progressPercent = Math.round(((currentQuestionIdx + 1) / totalLevelQ) * 100);
+            levelProgressPercentEl.innerText = `${progressPercent}%`;
+            progressBarFill.style.width = `${progressPercent}%`;
+
+            // Mascot
+            const randomNeutral = MASCOT_COMMENTS_NEUTRAL[Math.floor(Math.random() * MASCOT_COMMENTS_NEUTRAL.length)];
+            mascotCommentEl.innerText = randomNeutral;
+
+            // Question text
+            questionTextEl.innerText = qData.question;
+
+            // Render option buttons
+            optionsContainer.innerHTML = '';
+            const labels = ['A', 'B', 'C', 'D'];
+
+            qData.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `btn-hover w-full text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-blue-300 hover:bg-blue-50/50 flex items-center space-x-3 transition-all duration-200 cursor-pointer group`;
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm flex items-center justify-center flex-shrink-0 group-hover:bg-czblue group-hover:text-white transition-colors">
+                        ${labels[idx]}
+                    </span>
+                    <span class="font-medium text-slate-700 text-sm sm:text-base leading-snug">${optText}</span>
+                `;
+
+                btn.addEventListener('click', () => handleAnswerSelect(idx, btn));
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        /* ===================================================================
+           STREAMING_CHUNK:Processing user selections, score calculation, feedback display...
+           =================================================================== */
+        function handleAnswerSelect(selectedIdx, selectedBtn) {
+            if (hasAnsweredCurrent) return;
+            hasAnsweredCurrent = true;
+
+            const levelData = GAME_DATA[currentLevelIdx];
+            const qData = levelData.questions[currentQuestionIdx];
+            const isCorrect = (selectedIdx === qData.correctIndex);
+
+            const allButtons = optionsContainer.querySelectorAll('button');
+            allButtons.forEach((btn) => {
+                btn.disabled = true;
+                btn.classList.remove('btn-hover', 'hover:border-blue-300', 'hover:bg-blue-50/50');
+                btn.classList.add('cursor-default');
+            });
+
+            if (isCorrect) {
+                sounds.playCorrect();
+                selectedBtn.className = "w-full text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 flex items-center space-x-3 shadow-sm";
+                selectedBtn.querySelector('span').className = "w-8 h-8 rounded-xl bg-emerald-500 text-white font-bold text-sm flex items-center justify-center flex-shrink-0";
+                
+                updateGlobalScore(totalScore + 100);
+                levelCorrectAnswers++;
+                totalCorrectAnswers++;
+
+                // Mascot positive
+                mascotCommentEl.innerText = MASCOT_COMMENTS_CORRECT[Math.floor(Math.random() * MASCOT_COMMENTS_CORRECT.length)];
+
+                // Feedback card
+                feedbackCard.className = "p-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 text-emerald-900 mt-4";
+                feedbackIcon.innerHTML = "✅";
+                feedbackTitle.innerText = "Správná odpověď!";
+                feedbackText.innerText = qData.explanation;
+            } else {
+                sounds.playIncorrect();
+                selectedBtn.className = "w-full text-left p-4 rounded-2xl border-2 border-rose-400 bg-rose-50 text-rose-900 flex items-center space-x-3 shadow-sm";
+                selectedBtn.querySelector('span').className = "w-8 h-8 rounded-xl bg-rose-500 text-white font-bold text-sm flex items-center justify-center flex-shrink-0";
+
+                // Highlight correct button
+                const correctBtn = allButtons[qData.correctIndex];
+                correctBtn.className = "w-full text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 flex items-center space-x-3 shadow-sm";
+                correctBtn.querySelector('span').className = "w-8 h-8 rounded-xl bg-emerald-500 text-white font-bold text-sm flex items-center justify-center flex-shrink-0";
+
+                // Mascot negative
+                mascotCommentEl.innerText = MASCOT_COMMENTS_WRONG[Math.floor(Math.random() * MASCOT_COMMENTS_WRONG.length)];
+
+                // Feedback card
+                feedbackCard.className = "p-4 rounded-2xl border border-rose-200 bg-rose-50/70 text-rose-900 mt-4";
+                feedbackIcon.innerHTML = "💡";
+                feedbackTitle.innerText = "Správná možnost je v zeleném";
+                feedbackText.innerText = qData.explanation;
+            }
+
+            feedbackCard.classList.remove('hidden');
+
+            // Button text setup
+            if (currentQuestionIdx < levelData.questions.length - 1) {
+                nextBtnText.innerText = "Další otázka";
+            } else {
+                nextBtnText.innerText = "Dokončit level";
+            }
+            nextQuestionBtn.classList.remove('hidden');
+            nextQuestionBtn.classList.add('inline-flex');
+        }
+
+        /* ===================================================================
+           STREAMING_CHUNK:Handling level transition and final evaluation logic...
+           =================================================================== */
+        nextQuestionBtn.addEventListener('click', () => {
+            const levelData = GAME_DATA[currentLevelIdx];
+            
+            if (currentQuestionIdx < levelData.questions.length - 1) {
+                currentQuestionIdx++;
+                loadQuestion();
+            } else {
+                // Completed Level
+                finishLevel();
+            }
+        });
+
+        function finishLevel() {
+            sounds.playLevelUp();
+            const levelData = GAME_DATA[currentLevelIdx];
+            const qCount = levelData.questions.length;
+
+            document.getElementById('summary-icon').innerText = levelData.badgeIcon;
+            document.getElementById('summary-title').innerText = `${levelData.title} dokončen!`;
+            document.getElementById('summary-correct').innerText = `${levelCorrectAnswers} / ${qCount}`;
+            document.getElementById('summary-score').innerText = `+${levelCorrectAnswers * 100}`;
+
+            // Render stars based on level performance
+            const starsContainer = document.getElementById('stars-container');
+            starsContainer.innerHTML = '';
+            
+            let stars = 1;
+            if (levelCorrectAnswers === 4) stars = 3;
+            else if (levelCorrectAnswers >= 2) stars = 2;
+
+            for (let i = 0; i < 3; i++) {
+                const star = document.createElement('i');
+                if (i < stars) {
+                    star.className = "fa-solid fa-star text-amber-400";
+                } else {
+                    star.className = "fa-solid fa-star text-slate-200";
+                }
+                starsContainer.appendChild(star);
+            }
+
+            showScreen(levelSummaryScreen);
+        }
+
+        continueLevelBtn.addEventListener('click', () => {
+            if (currentLevelIdx < GAME_DATA.length - 1) {
+                currentLevelIdx++;
+                currentQuestionIdx = 0;
+                levelCorrectAnswers = 0;
+                showScreen(playingScreen);
+                loadQuestion();
+            } else {
+                // Game completely finished! Show final certificate
+                showFinalResults();
+            }
+        });
+
+        function showFinalResults() {
+            showScreen(finalScreen);
+            triggerConfetti();
+
+            document.getElementById('final-total-score').innerText = totalScore;
+            document.getElementById('final-correct-ratio').innerText = `${totalCorrectAnswers} / 20`;
+
+            const percentage = Math.round((totalCorrectAnswers / 20) * 100);
+            const gradeEl = document.getElementById('final-grade');
+            const gradeTitleEl = document.getElementById('final-grade-title');
+
+            if (percentage >= 90) {
+                gradeEl.innerText = "1";
+                gradeTitleEl.innerText = "Výborně – Zlatá medaile národního geografa";
+            } else if (percentage >= 75) {
+                gradeEl.innerText = "2";
+                gradeTitleEl.innerText = "Chvalitebně – Stříbrná medaile znalkyně / znalce ČR";
+            } else if (percentage >= 50) {
+                gradeEl.innerText = "3";
+                gradeTitleEl.innerText = "Dobre – Bronzový cestovatel";
+            } else if (percentage >= 35) {
+                gradeEl.innerText = "4";
+                gradeTitleEl.innerText = "Dostatečně – Cestovatel začiatočník";
+            } else {
+                gradeEl.innerText = "5";
+                gradeTitleEl.innerText = "Zkus to ještě jednou!";
+            }
+        }
+
+        restartGameBtn.addEventListener('click', () => {
+            resetGame();
+            showScreen(welcomeScreen);
+        });
+
+        /* ===================================================================
+           STREAMING_CHUNK:Confetti celebratory particle system...
+           =================================================================== */
+        function triggerConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const particles = [];
+            const colors = ['#d7141a', '#11457e', '#f59e0b', '#10b981', '#3b82f6'];
+
+            for (let i = 0; i < 100; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    size: Math.random() * 8 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speedY: Math.random() * 3 + 2,
+                    speedX: Math.random() * 2 - 1,
+                    rotation: Math.random() * 360,
+                    rotSpeed: Math.random() * 4 - 2
+                });
+            }
+
+            let animationFrame;
+            let startTime = Date.now();
+
+            function render() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                particles.forEach((p) => {
+                    p.y += p.speedY;
+                    p.x += p.speedX;
+                    p.rotation += p.rotSpeed;
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rotation * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+                    ctx.restore();
+                });
+
+                if (Date.now() - startTime < 4500) {
+                    animationFrame = requestAnimationFrame(render);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+
+            render();
+        }
+
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('confetti-canvas');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
