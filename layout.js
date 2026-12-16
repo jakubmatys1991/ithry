@@ -7,7 +7,79 @@
   }
 })();
 
-async function vlozCast(elementId, soubor) {
+async function naplnMenuPredmetu() {
+  const dropdown = document.getElementById('nav-predmety');
+  const trigger = dropdown?.querySelector('.nav-dropdown-trigger');
+  const menu = document.getElementById('menu-predmety');
+  if (!dropdown || !trigger || !menu) return;
+
+  trigger.addEventListener('click', (e) => {
+    if (menu.children.length === 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const otevreno = menu.classList.toggle('otevreno');
+    trigger.setAttribute('aria-expanded', String(otevreno));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!dropdown.contains(e.target)) {
+      menu.classList.remove('otevreno');
+      trigger.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      menu.classList.remove('otevreno');
+      trigger.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  try {
+    const res = await fetch('hry.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!Array.isArray(data)) return;
+
+    const predmety = [
+      ...new Set(
+        data
+          .map(h => h.predmet)
+          .filter(val => typeof val === 'string' && val.trim() !== '')
+      )
+    ];
+
+    const polozky = [
+      { hodnota: 'Vše', popisek: 'Všechny předměty' },
+      ...predmety.map(p => ({ hodnota: p, popisek: p }))
+    ];
+
+    menu.innerHTML = '';
+    polozky.forEach(({ hodnota, popisek }) => {
+      const odkaz = document.createElement('a');
+      odkaz.href = hodnota === 'Vše' ? '/#filtr-predmet' : `/?predmet=${encodeURIComponent(hodnota)}`;
+      odkaz.textContent = popisek;
+      odkaz.setAttribute('role', 'menuitem');
+
+      odkaz.addEventListener('click', (e) => {
+        menu.classList.remove('otevreno');
+        trigger.setAttribute('aria-expanded', 'false');
+
+        if (typeof window.nastavFiltr === 'function') {
+          e.preventDefault();
+          window.nastavFiltr('predmet', hodnota);
+          document.getElementById('seznam-her')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+
+      menu.appendChild(odkaz);
+    });
+  } catch (err) {
+    console.error('Nepodařilo se načíst předměty do menu:', err);
+  }
+}
+
+async function vlozCast(elementId, soubor, poVlozeni) {
   const cil = document.getElementById(elementId);
   if (!cil) return;
 
@@ -15,12 +87,15 @@ async function vlozCast(elementId, soubor) {
     const res = await fetch(soubor);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     cil.innerHTML = await res.text();
+    if (typeof poVlozeni === 'function') {
+      poVlozeni();
+    }
   } catch (err) {
     console.error(`Nepodařilo se načíst ${soubor}:`, err);
   }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  vlozCast('site-header', 'header.html');
+  vlozCast('site-header', 'header.html', naplnMenuPredmetu);
   vlozCast('site-footer', 'footer.html');
 });
