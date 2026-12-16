@@ -56,6 +56,10 @@
       return String(hodnotaVHre ?? '').trim().toLowerCase() === String(vybranaHodnota ?? '').trim().toLowerCase();
     }
 
+    function jeVybranKonkretniPredmet() {
+      return Boolean(vybrano.predmet && vybrano.predmet !== 'Vše');
+    }
+
     function nastavViditelnostFiltru(zobrazit) {
       const obal = document.getElementById('filtry-obal');
       const btn = document.getElementById('btn-prepnout-filtry');
@@ -144,9 +148,18 @@
     }
 
     function vykreslitJedenFiltr(elementId, popisek, klic, pridatReset = false) {
-      const hodnoty = ziskejUnikatniHodnoty(klic);
       const box = document.getElementById(elementId);
       if (!box) return;
+
+      const jenRocniky = jeVybranKonkretniPredmet();
+      if (jenRocniky && klic !== 'trida') {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+
+      box.style.display = '';
+      const hodnoty = ziskejUnikatniHodnoty(klic);
 
       const tlacitka = hodnoty.map((val) => {
         const aktivni = porovnejShodu(val, vybrano[klic]) ? 'aktivni' : '';
@@ -154,7 +167,7 @@
         return `<button type="button" class="${aktivni}" onclick="nastavFiltr('${klic}', '${bezpecneVal}')">${bezpecnyText(val)}</button>`;
       }).join('');
 
-      const resetHtml = pridatReset
+      const resetHtml = pridatReset || jenRocniky
         ? `<button type="button" class="reset-btn" onclick="resetFiltry()">Zrušit filtry</button>`
         : '';
 
@@ -170,6 +183,16 @@
 
     function nastavFiltr(klic, hodnota) {
       vybrano[klic] = hodnota === 'Vše' ? 'Vše' : sjednotHodnotu(hodnota);
+
+      if (klic === 'predmet') {
+        vybrano.kategorie = 'Vše';
+        vybrano.trida = 'Vše';
+        vybrano.autor = 'Vše';
+        if (jeVybranKonkretniPredmet()) {
+          nastavViditelnostFiltru(true);
+        }
+      }
+
       aktualizujUrlPodleFiltru();
       vykreslitVsechnyFiltry();
       vykreslitHry();
