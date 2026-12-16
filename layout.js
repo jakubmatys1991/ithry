@@ -1,24 +1,26 @@
-async function vlozitCast(idElementu, soubor) {
-  const cil = document.getElementById(idElementu);
+(function nactiStyly() {
+  if (!document.querySelector('link[href="style.css"]')) {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'style.css';
+    document.head.appendChild(link);
+  }
+})();
+
+async function vlozCast(elementId, soubor) {
+  const cil = document.getElementById(elementId);
   if (!cil) return;
 
   try {
-    const odpoved = await fetch(soubor);
-    if (!odpoved.ok) return;
-    cil.innerHTML = await odpoved.text();
-
-    if (idElementu === 'site-footer') {
-      const rokEl = document.getElementById('rok-copyright');
-      if (rokEl) {
-        rokEl.textContent = new Date().getFullYear();
-      }
-    }
+    const res = await fetch(soubor);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    cil.innerHTML = await res.text();
   } catch (err) {
     console.error(`Nepodařilo se načíst ${soubor}:`, err);
   }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  vlozitCast('site-header', 'header.html');
-  vlozitCast('site-footer', 'footer.html');
+  vlozCast('site-header', 'header.html');
+  vlozCast('site-footer', 'footer.html');
 });
