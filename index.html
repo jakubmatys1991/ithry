@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ithry.cz – Katalog webových her</title>
+  <title>ithry.cz – Katalog vzdělávacích webových her</title>
   <script src="layout.js"></script>
 </head>
 <body>
@@ -39,6 +39,17 @@
         .replace(/"/g, '&quot;');
     }
 
+    function sjednotHodnotu(hodnota) {
+      const cisty = String(hodnota ?? '').trim();
+      if (!cisty) return '';
+      return cisty.charAt(0).toLocaleUpperCase('cs-CZ') + cisty.slice(1);
+    }
+
+    function porovnejShodu(hodnotaVHre, vybranaHodnota) {
+      if (vybranaHodnota === 'Vše') return true;
+      return String(hodnotaVHre ?? '').trim().toLowerCase() === String(vybranaHodnota ?? '').trim().toLowerCase();
+    }
+
     async function nacistHry() {
       const kontejner = document.getElementById('seznam-her');
       try {
@@ -53,8 +64,8 @@
         vsechnyHry = data;
 
         const urlPredmet = new URLSearchParams(window.location.search).get('predmet');
-        if (urlPredmet && vsechnyHry.some(h => h.predmet === urlPredmet)) {
-          vybrano.predmet = urlPredmet;
+        if (urlPredmet && vsechnyHry.some(h => porovnejShodu(h.predmet, urlPredmet))) {
+          vybrano.predmet = sjednotHodnotu(urlPredmet);
         }
 
         vykreslitVsechnyFiltry();
@@ -65,10 +76,17 @@
     }
 
     function ziskejUnikatniHodnoty(klic) {
-      const hodnoty = vsechnyHry
-        .map(h => h[klic])
-        .filter(val => typeof val === 'string' && val.trim() !== '');
-      return ['Vše', ...new Set(hodnoty)];
+      const mapa = new Map();
+      vsechnyHry.forEach((h) => {
+        const raw = h?.[klic];
+        if (typeof raw === 'string' && raw.trim() !== '') {
+          const normalized = raw.trim().toLowerCase();
+          if (!mapa.has(normalized)) {
+            mapa.set(normalized, sjednotHodnotu(raw));
+          }
+        }
+      });
+      return ['Vše', ...mapa.values()];
     }
 
     function vykreslitJedenFiltr(elementId, popisek, klic, pridatReset = false) {
@@ -76,8 +94,8 @@
       const box = document.getElementById(elementId);
       if (!box) return;
 
-      const tlacitka = hodnoty.map(val => {
-        const aktivni = vybrano[klic] === val ? 'aktivni' : '';
+      const tlacitka = hodnoty.map((val) => {
+        const aktivni = porovnejShodu(val, vybrano[klic]) ? 'aktivni' : '';
         const bezpecneVal = val.replace(/'/g, "\\'");
         return `<button type="button" class="${aktivni}" onclick="nastavFiltr('${klic}', '${bezpecneVal}')">${bezpecnyText(val)}</button>`;
       }).join('');
@@ -97,7 +115,7 @@
     }
 
     function nastavFiltr(klic, hodnota) {
-      vybrano[klic] = hodnota;
+      vybrano[klic] = hodnota === 'Vše' ? 'Vše' : sjednotHodnotu(hodnota);
       vykreslitVsechnyFiltry();
       vykreslitHry();
     }
@@ -112,11 +130,11 @@
     }
 
     function vykreslitHry() {
-      const filtrovane = vsechnyHry.filter(hra => {
-        const sediKategorie = vybrano.kategorie === 'Vše' || hra.kategorie === vybrano.kategorie;
-        const sediPredmet = vybrano.predmet === 'Vše' || hra.predmet === vybrano.predmet;
-        const sediTrida = vybrano.trida === 'Vše' || hra.trida === vybrano.trida;
-        const sediAutor = vybrano.autor === 'Vše' || hra.autor === vybrano.autor;
+      const filtrovane = vsechnyHry.filter((hra) => {
+        const sediKategorie = porovnejShodu(hra.kategorie, vybrano.kategorie);
+        const sediPredmet = porovnejShodu(hra.predmet, vybrano.predmet);
+        const sediTrida = porovnejShodu(hra.trida, vybrano.trida);
+        const sediAutor = porovnejShodu(hra.autor, vybrano.autor);
         return sediKategorie && sediPredmet && sediTrida && sediAutor;
       });
 
@@ -127,14 +145,14 @@
         return;
       }
 
-      kontejner.innerHTML = filtrovane.map(hra => {
+      kontejner.innerHTML = filtrovane.map((hra) => {
         const stitky = [];
-        if (hra.kategorie) stitky.push(`<span class="stitek">${bezpecnyText(hra.kategorie)}</span>`);
-        if (hra.predmet) stitky.push(`<span class="stitek stitek-predmet">${bezpecnyText(hra.predmet)}</span>`);
-        if (hra.trida) stitky.push(`<span class="stitek stitek-trida">${bezpecnyText(hra.trida)}</span>`);
+        if (hra.kategorie) stitky.push(`<span class="stitek">${bezpecnyText(sjednotHodnotu(hra.kategorie))}</span>`);
+        if (hra.predmet) stitky.push(`<span class="stitek stitek-predmet">${bezpecnyText(sjednotHodnotu(hra.predmet))}</span>`);
+        if (hra.trida) stitky.push(`<span class="stitek stitek-trida">${bezpecnyText(sjednotHodnotu(hra.trida))}</span>`);
 
         const autorHtml = typeof hra.autor === 'string' && hra.autor.trim() !== ''
-          ? `<div class="autor">Autor: ${bezpecnyText(hra.autor)}</div>`
+          ? `<div class="autor">Autor: ${bezpecnyText(sjednotHodnotu(hra.autor))}</div>`
           : '';
 
         return `
