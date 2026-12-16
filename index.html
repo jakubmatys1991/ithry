@@ -10,7 +10,13 @@
   <div id="site-header"></div>
 
   <main>
-    <div class="filtry-obal">
+    <div class="filtry-panel">
+      <button type="button" id="btn-prepnout-filtry" class="btn-filtry" aria-expanded="false" aria-controls="filtry-obal" onclick="prepnoutFiltry()">
+        Zobrazit filtry
+      </button>
+    </div>
+
+    <div class="filtry-obal skryte" id="filtry-obal">
       <div class="filtr-radek" id="filtr-kategorie"></div>
       <div class="filtr-radek" id="filtr-predmet"></div>
       <div class="filtr-radek" id="filtr-trida"></div>
@@ -48,6 +54,27 @@
     function porovnejShodu(hodnotaVHre, vybranaHodnota) {
       if (vybranaHodnota === 'Vše') return true;
       return String(hodnotaVHre ?? '').trim().toLowerCase() === String(vybranaHodnota ?? '').trim().toLowerCase();
+    }
+
+    function nastavViditelnostFiltru(zobrazit) {
+      const obal = document.getElementById('filtry-obal');
+      const btn = document.getElementById('btn-prepnout-filtry');
+      if (!obal || !btn) return;
+
+      obal.classList.toggle('skryte', !zobrazit);
+      btn.setAttribute('aria-expanded', String(zobrazit));
+      btn.textContent = zobrazit ? 'Skrýt filtry' : 'Zobrazit filtry';
+    }
+
+    function prepnoutFiltry() {
+      const obal = document.getElementById('filtry-obal');
+      if (!obal) return;
+      const budeViditelny = obal.classList.contains('skryte');
+      nastavViditelnostFiltru(budeViditelny);
+    }
+
+    function maAktivniFiltr() {
+      return Object.values(vybrano).some((val) => val && val !== 'Vše');
     }
 
     function aktualizujUrlPodleFiltru() {
@@ -94,6 +121,7 @@
         vsechnyHry = data;
 
         nactiFiltryZUrl();
+        nastavViditelnostFiltru(maAktivniFiltr());
         vykreslitVsechnyFiltry();
         vykreslitHry();
       } catch (err) {
@@ -159,10 +187,12 @@
 
     window.nastavFiltr = nastavFiltr;
     window.resetFiltry = resetFiltry;
+    window.prepnoutFiltry = prepnoutFiltry;
 
     window.addEventListener('popstate', () => {
       if (vsechnyHry.length > 0) {
         nactiFiltryZUrl();
+        nastavViditelnostFiltru(maAktivniFiltr());
         vykreslitVsechnyFiltry();
         vykreslitHry();
       }
