@@ -7,6 +7,16 @@
   }
 })();
 
+function normalizujKlic(hodnota) {
+  return String(hodnota ?? '').trim().toLowerCase();
+}
+
+function velkePocatecni(hodnota) {
+  const cisty = String(hodnota ?? '').trim();
+  if (!cisty) return '';
+  return cisty.charAt(0).toLocaleUpperCase('cs-CZ') + cisty.slice(1);
+}
+
 async function naplnMenuPredmetu() {
   const dropdown = document.getElementById('nav-predmety');
   const trigger = dropdown?.querySelector('.nav-dropdown-trigger');
@@ -41,17 +51,17 @@ async function naplnMenuPredmetu() {
     const data = await res.json();
     if (!Array.isArray(data)) return;
 
-    const predmety = [
-      ...new Set(
-        data
-          .map(h => h.predmet)
-          .filter(val => typeof val === 'string' && val.trim() !== '')
-      )
-    ];
+    const unikatniMap = new Map();
+    data.forEach((h) => {
+      const klic = normalizujKlic(h?.predmet);
+      if (klic && !unikatniMap.has(klic)) {
+        unikatniMap.set(klic, velkePocatecni(h.predmet));
+      }
+    });
 
     const polozky = [
       { hodnota: 'Vše', popisek: 'Všechny předměty' },
-      ...predmety.map(p => ({ hodnota: p, popisek: p }))
+      ...[...unikatniMap.values()].map((popisek) => ({ hodnota: popisek, popisek }))
     ];
 
     menu.innerHTML = '';
