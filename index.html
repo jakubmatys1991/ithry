@@ -50,6 +50,31 @@
       return String(hodnotaVHre ?? '').trim().toLowerCase() === String(vybranaHodnota ?? '').trim().toLowerCase();
     }
 
+    function aktualizujUrlPodleFiltru() {
+      const url = new URL(window.location.href);
+      Object.entries(vybrano).forEach(([klic, hodnota]) => {
+        if (hodnota && hodnota !== 'Vše') {
+          url.searchParams.set(klic, hodnota);
+        } else {
+          url.searchParams.delete(klic);
+        }
+      });
+      url.hash = '';
+      window.history.replaceState({}, '', url);
+    }
+
+    function nactiFiltryZUrl() {
+      const params = new URLSearchParams(window.location.search);
+      Object.keys(vybrano).forEach((klic) => {
+        const hodnotaZUrl = params.get(klic);
+        if (hodnotaZUrl && vsechnyHry.some((h) => porovnejShodu(h[klic], hodnotaZUrl))) {
+          vybrano[klic] = sjednotHodnotu(hodnotaZUrl);
+        } else {
+          vybrano[klic] = 'Vše';
+        }
+      });
+    }
+
     async function nacistHry() {
       const kontejner = document.getElementById('seznam-her');
       try {
@@ -63,11 +88,8 @@
         }
         vsechnyHry = data;
 
-        const urlPredmet = new URLSearchParams(window.location.search).get('predmet');
-        if (urlPredmet && vsechnyHry.some(h => porovnejShodu(h.predmet, urlPredmet))) {
-          vybrano.predmet = sjednotHodnotu(urlPredmet);
-        }
-
+        nactiFiltryZUrl();
+        aktualizujUrlPodleFiltru();
         vykreslitVsechnyFiltry();
         vykreslitHry();
       } catch (err) {
@@ -116,6 +138,7 @@
 
     function nastavFiltr(klic, hodnota) {
       vybrano[klic] = hodnota === 'Vše' ? 'Vše' : sjednotHodnotu(hodnota);
+      aktualizujUrlPodleFiltru();
       vykreslitVsechnyFiltry();
       vykreslitHry();
     }
@@ -125,6 +148,7 @@
       vybrano.predmet = 'Vše';
       vybrano.trida = 'Vše';
       vybrano.autor = 'Vše';
+      aktualizujUrlPodleFiltru();
       vykreslitVsechnyFiltry();
       vykreslitHry();
     }
