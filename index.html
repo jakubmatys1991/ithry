@@ -51,16 +51,21 @@
     }
 
     function aktualizujUrlPodleFiltru() {
-      const url = new URL(window.location.href);
-      Object.entries(vybrano).forEach(([klic, hodnota]) => {
-        if (hodnota && hodnota !== 'Vše') {
-          url.searchParams.set(klic, hodnota);
-        } else {
-          url.searchParams.delete(klic);
-        }
-      });
-      url.hash = '';
-      window.history.replaceState({}, '', url);
+      try {
+        const params = new URLSearchParams(window.location.search);
+        Object.entries(vybrano).forEach(([klic, hodnota]) => {
+          if (hodnota && hodnota !== 'Vše') {
+            params.set(klic, hodnota);
+          } else {
+            params.delete(klic);
+          }
+        });
+        const queryStr = params.toString();
+        const novaAdresa = queryStr ? `${window.location.pathname}?${queryStr}` : window.location.pathname;
+        window.history.pushState(null, '', novaAdresa);
+      } catch (err) {
+        console.warn('Nelze upravit URL:', err);
+      }
     }
 
     function nactiFiltryZUrl() {
@@ -89,7 +94,6 @@
         vsechnyHry = data;
 
         nactiFiltryZUrl();
-        aktualizujUrlPodleFiltru();
         vykreslitVsechnyFiltry();
         vykreslitHry();
       } catch (err) {
@@ -152,6 +156,17 @@
       vykreslitVsechnyFiltry();
       vykreslitHry();
     }
+
+    window.nastavFiltr = nastavFiltr;
+    window.resetFiltry = resetFiltry;
+
+    window.addEventListener('popstate', () => {
+      if (vsechnyHry.length > 0) {
+        nactiFiltryZUrl();
+        vykreslitVsechnyFiltry();
+        vykreslitHry();
+      }
+    });
 
     function vykreslitHry() {
       const filtrovane = vsechnyHry.filter((hra) => {
