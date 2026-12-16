@@ -53,7 +53,7 @@
     "slug": "vyvojove-diagramy",
     "nazev" : "Návrh vývojových diagramů",
     "kategorie": "algoritmizace",
-    "trida" : ["6. ročník", "7. ročník", "8. ročník"]
+    "trida" : ["6. ročník", "7. ročník", "8. ročník"],
     "predmet": "Informatika",
     "popis" : "Navrhni a ověř vývojový diagram vlastních algoritmů",
     "cesta" : "hry/vyvojove-diagramy/index.html",
