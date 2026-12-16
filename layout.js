@@ -66,8 +66,9 @@ async function naplnMenuPredmetu() {
 
     menu.innerHTML = '';
     polozky.forEach(({ hodnota, popisek }) => {
+      const cilovaUrl = hodnota === 'Vše' ? '/' : `/?predmet=${encodeURIComponent(hodnota)}`;
       const odkaz = document.createElement('a');
-      odkaz.href = hodnota === 'Vše' ? '/' : `/?predmet=${encodeURIComponent(hodnota)}`;
+      odkaz.href = cilovaUrl;
       odkaz.textContent = popisek;
       odkaz.setAttribute('role', 'menuitem');
 
