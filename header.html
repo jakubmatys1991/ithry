@@ -2,12 +2,15 @@
   <div class="header-inner">
     <div class="brand-group">
       <h1><a class="brand" href="/">ithry.cz</a></h1>
-      <p class="tagline">Jednoduché vzdělávací hry rovnou v prohlížeči.</p>
+      <p class="tagline">Jednoduché webové hry rovnou v prohlížeči.</p>
     </div>
     <nav class="main-nav" aria-label="Hlavní menu">
       <a href="/">Katalog her</a>
       <a href="/#filtr-kategorie">Kategorie</a>
-      <a href="/#filtr-predmet">Předměty</a>
+      <div class="nav-dropdown" id="nav-predmety">
+        <a href="/#filtr-predmet" class="nav-dropdown-trigger" aria-expanded="false" aria-controls="menu-predmety">Předměty</a>
+        <div class="nav-dropdown-menu" id="menu-predmety" role="menu"></div>
+      </div>
       <a href="/#paticka">Kontakt</a>
     </nav>
   </div>
