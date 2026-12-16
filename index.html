@@ -66,6 +66,7 @@
       if (!obal || !btn) return;
 
       obal.classList.toggle('skryte', !zobrazit);
+      obal.style.display = zobrazit ? 'flex' : 'none';
       btn.setAttribute('aria-expanded', String(zobrazit));
       btn.textContent = zobrazit ? 'Skrýt filtry' : 'Zobrazit filtry';
     }
@@ -73,8 +74,8 @@
     function prepnoutFiltry() {
       const obal = document.getElementById('filtry-obal');
       if (!obal) return;
-      const budeViditelny = obal.classList.contains('skryte');
-      nastavViditelnostFiltru(budeViditelny);
+      const jeSkryty = obal.classList.contains('skryte') || obal.style.display === 'none';
+      nastavViditelnostFiltru(jeSkryty);
     }
 
     function maAktivniFiltr() {
@@ -158,7 +159,7 @@
         return;
       }
 
-      box.style.display = '';
+      box.style.display = 'flex';
       const hodnoty = ziskejUnikatniHodnoty(klic);
 
       const tlacitka = hodnoty.map((val) => {
@@ -167,7 +168,7 @@
         return `<button type="button" class="${aktivni}" onclick="nastavFiltr('${klic}', '${bezpecneVal}')">${bezpecnyText(val)}</button>`;
       }).join('');
 
-      const resetHtml = pridatReset || jenRocniky
+      const resetHtml = pridatReset
         ? `<button type="button" class="reset-btn" onclick="resetFiltry()">Zrušit filtry</button>`
         : '';
 
@@ -188,9 +189,7 @@
         vybrano.kategorie = 'Vše';
         vybrano.trida = 'Vše';
         vybrano.autor = 'Vše';
-        if (jeVybranKonkretniPredmet()) {
-          nastavViditelnostFiltru(true);
-        }
+        nastavViditelnostFiltru(jeVybranKonkretniPredmet());
       }
 
       aktualizujUrlPodleFiltru();
@@ -203,6 +202,7 @@
       vybrano.predmet = 'Vše';
       vybrano.trida = 'Vše';
       vybrano.autor = 'Vše';
+      nastavViditelnostFiltru(false);
       aktualizujUrlPodleFiltru();
       vykreslitVsechnyFiltry();
       vykreslitHry();
