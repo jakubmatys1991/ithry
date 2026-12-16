@@ -48,5 +48,15 @@
     "popis" : "Procvičuj psaní na klávesnici a získávej body",
     "cesta" : "hry/klavesnice/index.html",
     "autor" : "David Hromada"
+},
+    {
+    "slug": "vyvojove-diagramy",
+    "nazev" : "Návrh vývojových diagramů",
+    "kategorie": "algoritmizace",
+    "trida" : "6. ročník",
+    "predmet": "Informatika",
+    "popis" : "Navrhni a ověř vývojový diagram vlastních algoritmů",
+    "cesta" : "hry/vyvojove-diagramy/index.html",
+    "autor" : "David Hromada"
 }
 ]
