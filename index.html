@@ -51,6 +51,12 @@
           throw new Error('hry.json musí obsahovat pole [...]');
         }
         vsechnyHry = data;
+
+        const urlPredmet = new URLSearchParams(window.location.search).get('predmet');
+        if (urlPredmet && vsechnyHry.some(h => h.predmet === urlPredmet)) {
+          vybrano.predmet = urlPredmet;
+        }
+
         vykreslitVsechnyFiltry();
         vykreslitHry();
       } catch (err) {
