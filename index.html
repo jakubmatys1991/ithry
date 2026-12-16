@@ -51,9 +51,23 @@
       return cisty.charAt(0).toLocaleUpperCase('cs-CZ') + cisty.slice(1);
     }
 
+    function naSeznamHodnot(hodnota) {
+      if (Array.isArray(hodnota)) {
+        return hodnota
+          .map((item) => String(item ?? '').trim())
+          .filter((item) => item !== '');
+      }
+      if (typeof hodnota === 'string' && hodnota.trim() !== '') {
+        return [hodnota.trim()];
+      }
+      return [];
+    }
+
     function porovnejShodu(hodnotaVHre, vybranaHodnota) {
       if (vybranaHodnota === 'Vše') return true;
-      return String(hodnotaVHre ?? '').trim().toLowerCase() === String(vybranaHodnota ?? '').trim().toLowerCase();
+      const cil = String(vybranaHodnota ?? '').trim().toLowerCase();
+      const kandidati = naSeznamHodnot(hodnotaVHre);
+      return kandidati.some((polozka) => polozka.toLowerCase() === cil);
     }
 
     function jeVybranKonkretniPredmet() {
@@ -137,13 +151,13 @@
     function ziskejUnikatniHodnoty(klic) {
       const mapa = new Map();
       vsechnyHry.forEach((h) => {
-        const raw = h?.[klic];
-        if (typeof raw === 'string' && raw.trim() !== '') {
-          const normalized = raw.trim().toLowerCase();
+        const polozky = naSeznamHodnot(h?.[klic]);
+        polozky.forEach((raw) => {
+          const normalized = raw.toLowerCase();
           if (!mapa.has(normalized)) {
             mapa.set(normalized, sjednotHodnotu(raw));
           }
-        }
+        });
       });
       return ['Vše', ...mapa.values()];
     }
@@ -239,9 +253,15 @@
 
       kontejner.innerHTML = filtrovane.map((hra) => {
         const stitky = [];
-        if (hra.kategorie) stitky.push(`<span class="stitek">${bezpecnyText(sjednotHodnotu(hra.kategorie))}</span>`);
-        if (hra.predmet) stitky.push(`<span class="stitek stitek-predmet">${bezpecnyText(sjednotHodnotu(hra.predmet))}</span>`);
-        if (hra.trida) stitky.push(`<span class="stitek stitek-trida">${bezpecnyText(sjednotHodnotu(hra.trida))}</span>`);
+        naSeznamHodnot(hra.kategorie).forEach((kat) => {
+          stitky.push(`<span class="stitek">${bezpecnyText(sjednotHodnotu(kat))}</span>`);
+        });
+        naSeznamHodnot(hra.predmet).forEach((pred) => {
+          stitky.push(`<span class="stitek stitek-predmet">${bezpecnyText(sjednotHodnotu(pred))}</span>`);
+        });
+        naSeznamHodnot(hra.trida).forEach((tr) => {
+          stitky.push(`<span class="stitek stitek-trida">${bezpecnyText(sjednotHodnotu(tr))}</span>`);
+        });
 
         const autorHtml = typeof hra.autor === 'string' && hra.autor.trim() !== ''
           ? `<div class="autor">Autor: ${bezpecnyText(sjednotHodnotu(hra.autor))}</div>`
