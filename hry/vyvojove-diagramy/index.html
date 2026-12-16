@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlgoKreslíř – Vývojové diagramy pro informatiku</title>
+    <!-- Načtení Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Načtení písma Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome pro ikony -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+        /* Tečkované pozadí plátna */
+        .canvas-grid {
+            background-color: #f8fafc;
+            background-image: radial-gradient(#cbd5e1 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+        }
+        /* Vlastní styly pro SVG a uzly */
+        .node-shape {
+            transition: filter 0.15s ease, stroke-width 0.15s ease;
+            cursor: grab;
+        }
+        .node-shape:active {
+            cursor: grabbing;
+        }
+        .node-selected .node-shape {
+            stroke: #2563eb !important;
+            stroke-width: 3.5px !important;
+            filter: drop-shadow(0 4px 12px rgba(37, 99, 235, 0.25));
+        }
+        .node-active .node-shape {
+            stroke: #10b981 !important;
+            stroke-width: 4px !important;
+            filter: drop-shadow(0 0 15px rgba(16, 185, 129, 0.6));
+        }
+        .port {
+            cursor: crosshair;
+            transition: r 0.15s ease, fill 0.15s ease;
+        }
+        .port:hover {
+            r: 8;
+        }
+        .connection-line {
+            fill: none;
+            stroke: #64748b;
+            stroke-width: 2.5;
+            cursor: pointer;
+            transition: stroke 0.15s, stroke-width 0.15s;
+        }
+        .connection-line:hover, .connection-selected {
+            stroke: #ef4444;
+            stroke-width: 4;
+        }
+        /* Skrytí posuvníků v konzoli */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col bg-slate-100 text-slate-800">
+
+    <!-- HORNÍ LIŠTA (Navbar) -->
+    <header class="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between shadow-sm z-20 shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-lg shadow-sm">
+                <i class="fa-solid fa-diagram-project"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-slate-800 leading-tight text-sm sm:text-base">AlgoKreslíř</h1>
+                <p class="text-xs text-slate-500 hidden sm:block">Tvorba a simulace vývojových diagramů</p>
+            </div>
+        </div>
+
+        <!-- Ovládací tlačítka uprostřed (Simulace) -->
+        <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button id="btn-run" onclick="startSimulation()" class="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium rounded-lg transition shadow-sm">
+                <i class="fa-solid fa-play"></i> <span class="hidden md:inline">Spustit</span>
+            </button>
+            <button id="btn-step" onclick="stepSimulation()" class="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-medium rounded-lg transition shadow-sm">
+                <i class="fa-solid fa-forward-step"></i> <span class="hidden md:inline">Krok</span>
+            </button>
+            <button id="btn-stop" onclick="stopSimulation()" disabled class="flex items-center gap-1.5 px-3 py-1.5 bg-rose-500 hover:bg-rose-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-medium rounded-lg transition shadow-sm">
+                <i class="fa-solid fa-stop"></i> <span class="hidden md:inline">Zastavit</span>
+            </button>
+        </div>
+
+        <!-- Pravá část (Šablony, Export, Smazat) -->
+        <div class="flex items-center gap-2">
+            <select id="preset-select" onchange="loadPreset(this.value)" class="text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:border-blue-500">
+                <option value="">-- Vzorové příklady --</option>
+                <option value="empty">Prázdné plátno</option>
+                <option value="sequence">1. Posloupnost (Součet)</option>
+                <option value="branching">2. Větvení (Sudé / Liché)</option>
+                <option value="loop">3. Cyklus (Odpočítávání 5..1)</option>
+            </select>
+
+            <button onclick="exportPNG()" title="Stáhnout jako obrázek PNG" class="p-2 text-slate-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition border border-transparent hover:border-blue-200">
+                <i class="fa-solid fa-download"></i>
+            </button>
+            <button onclick="confirmClear()" title="Vymazat plátno" class="p-2 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition border border-transparent hover:border-rose-200">
+                <i class="fa-solid fa-trash-can"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- HLAVNÍ PRACOVNÍ PLOCHA -->
+    <div class="flex-1 flex overflow-hidden relative">
+        
+        <!-- LEVÝ PANEL: Paleta bloků -->
+        <aside class="w-20 sm:w-56 bg-white border-r border-slate-200 flex flex-col justify-between z-10 shrink-0 shadow-sm">
+            <div class="p-2 sm:p-3 overflow-y-auto space-y-2">
+                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider px-1 hidden sm:block mb-2">
+                    Přidat blok
+                </div>
+
+                <!-- Start / Konec -->
+                <button onclick="addNode('start')" class="w-full flex flex-col sm:flex-row items-center gap-2 sm:gap-3 p-2 sm:p-2.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 transition text-left group">
+                    <div class="w-8 h-6 rounded-full bg-emerald-100 border-2 border-emerald-500 flex items-center justify-center shrink-0"></div>
+                    <div class="overflow-hidden">
+                        <div class="text-xs sm:text-sm font-semibold text-slate-700 truncate">Start</div>
+                        <div class="text-[11px] text-slate-400 hidden sm:block truncate">Začátek programu</div>
+                    </div>
+                </button>
+
+                <button onclick="addNode('end')" class="w-full flex flex-col sm:flex-row items-center gap-2 sm:gap-3 p-2 sm:p-2.5 rounded-xl border border-slate-200 hover:border-rose-400 hover:bg-rose-50/50 transition text-left group">
+                    <div class="w-8 h-6 rounded-full bg-rose-100 border-2 border-rose-500 flex items-center justify-center shrink-0"></div>
+                    <div class="overflow-hidden">
+                        <div class="text-xs sm:text-sm font-semibold text-slate-700 truncate">Konec</div>
+                        <div class="text-[11px] text-slate-400 hidden sm:block truncate">Ukončení programu</div>
+                    </div>
+                </button>
+
+                <!-- Vstup / Výstup -->
+                <button onclick="addNode('io')" class="w-full flex flex-col sm:flex-row items-center gap-2 sm:gap-3 p-2 sm:p-2.5 rounded-xl border border-slate-200 hover:border-purple-400 hover:bg-purple-50/50 transition text-left group">
+                    <div class="w-8 h-6 bg-purple-100 border-2 border-purple-500 -skew-x-12 flex items-center justify-center shrink-0"></div>
+                    <div class="overflow-hidden">
+                        <div class="text-xs sm:text-sm font-semibold text-slate-700 truncate">Vstup / Výstup</div>
+                        <div class="text-[11px] text-slate-400 hidden sm:block truncate">Načtení / Výpis</div>
+                    </div>
+                </button>
+
+                <!-- Proces / Příkaz -->
+                <button onclick="addNode('process')" class="w-full flex flex-col sm:flex-row items-center gap-2 sm:gap-3 p-2 sm:p-2.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-left group">
+                    <div class="w-8 h-6 rounded bg-blue-100 border-2 border-blue-500 flex items-center justify-center shrink-0"></div>
+                    <div class="overflow-hidden">
+                        <div class="text-xs sm:text-sm font-semibold text-slate-700 truncate">Příkaz</div>
+                        <div class="text-[11px] text-slate-400 hidden sm:block truncate">Proměnné, výpočty</div>
+                    </div>
+                </button>
+
+                <!-- Podmínka (Větvení / Cyklus) -->
+                <button onclick="addNode('decision')" class="w-full flex flex-col sm:flex-row items-center gap-2 sm:gap-3 p-2 sm:p-2.5 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/50 transition text-left group">
+                    <div class="w-6 h-6 rotate-45 bg-amber-100 border-2 border-amber-500 flex items-center justify-center shrink-0 my-1"></div>
+                    <div class="overflow-hidden">
+                        <div class="text-xs sm:text-sm font-semibold text-slate-700 truncate">Podmínka</div>
+                        <div class="text-[11px] text-slate-400 hidden sm:block truncate">Větvení (ANO / NE)</div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Nápověda v levém dolním rohu -->
+            <div class="p-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 hidden sm:block space-y-1">
+                <p class="font-semibold text-slate-700"><i class="fa-solid fa-circle-info text-blue-500 mr-1"></i> Rychlá nápověda:</p>
+                <p>• <b>Tahání:</b> Uchop blok a přesuň ho.</p>
+                <p>• <b>Propojení:</b> Táhni z puntíku na jiný blok.</p>
+                <p>• <b>Smazání:</b> Klikni na prvek a stiskni <kbd class="px-1 py-0.5 bg-white border rounded text-[10px]">Delete</kbd>.</p>
+            </div>
+        </aside>
+
+        <!-- STŘEDNÍ ČÁST: Interaktivní SVG Plátno -->
+        <main class="flex-1 relative overflow-hidden canvas-grid" id="canvas-container">
+            <svg id="diagram-svg" class="w-full h-full block touch-none">
+                <defs>
+                    <!-- Šipka na konci čáry -->
+                    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#64748b" />
+                    </marker>
+                    <marker id="arrowhead-selected" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#ef4444" />
+                    </marker>
+                    <marker id="arrowhead-temp" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#3b82f6" />
+                    </marker>
+                </defs>
+                <!-- Vrstva pro čáry (spojnice) -->
+                <g id="edges-layer"></g>
+                <!-- Dočasná čára při tažení -->
+                <path id="temp-edge" d="" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-dasharray="5,5" marker-end="url(#arrowhead-temp)" class="hidden pointer-events-none"></path>
+                <!-- Vrstva pro bloky (uzly) -->
+                <g id="nodes-layer"></g>
+            </svg>
+
+            <!-- Plovoucí tlačítka pro zoom/reset pohledu -->
+            <div class="absolute bottom-4 left-4 flex gap-1 bg-white/90 backdrop-blur p-1 rounded-xl border border-slate-200 shadow-sm">
+                <button onclick="resetPan()" title="Vycentrovat pohled" class="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition">
+                    <i class="fa-solid fa-compress-arrows-alt mr-1"></i> Reset pohledu
+                </button>
+            </div>
+        </main>
+
+        <!-- PRAVÝ PANEL: Vlastnosti bloku, Proměnné a Konzole -->
+        <aside class="w-72 sm:w-80 bg-white border-l border-slate-200 flex flex-col z-10 shrink-0 shadow-sm">
+            
+            <!-- Sekce 1: Nastavení vybraného bloku -->
+            <div class="p-4 border-b border-slate-200">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Vlastnosti prvku</h2>
+                    <button id="btn-delete-selected" onclick="deleteSelected()" class="hidden text-xs text-rose-600 hover:text-rose-700 font-medium flex items-center gap-1 bg-rose-50 px-2 py-1 rounded-md">
+                        <i class="fa-solid fa-trash"></i> Smazat
+                    </button>
+                </div>
+
+                <!-- Stav: Nic není vybráno -->
+                <div id="prop-empty" class="text-sm text-slate-400 py-4 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                    Klikni na libovolný blok nebo šipku pro úpravu.
+                </div>
+
+                <!-- Stav: Vybrána spojnice -->
+                <div id="prop-edge" class="hidden space-y-3">
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-sm text-slate-600">
+                        Vybrána spojovací šipka. Můžeš ji smazat klávesou <b>Delete</b> nebo tlačítkem výše.
+                    </div>
+                </div>
+
+                <!-- Stav: Vybrán blok -->
+                <div id="prop-node" class="hidden space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Typ bloku</label>
+                        <div id="prop-node-type" class="text-sm font-medium text-slate-800 bg-slate-100 px-3 py-1.5 rounded-lg"></div>
+                    </div>
+
+                    <!-- Specifické nastavení pro Vstup/Výstup -->
+                    <div id="prop-io-subtype-wrap" class="hidden">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Operace</label>
+                        <select id="prop-io-subtype" onchange="updateSelectedNode()" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-500">
+                            <option value="input">Načíst vstup od uživatele</option>
+                            <option value="output">Vypsat na obrazovku</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label id="prop-label-title" class="block text-xs font-semibold text-slate-600 mb-1">Obsah / Příkaz</label>
+                        <input type="text" id="prop-node-text" oninput="updateSelectedNode()" placeholder="Např. x = x + 1" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500 font-mono">
+                        <p id="prop-node-hint" class="text-[11px] text-slate-400 mt-1.5 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sekce 2: Aktuální proměnné (Paměť) -->
+            <div class="p-4 border-b border-slate-200 flex-shrink-0">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center justify-between">
+                    <span>Proměnné v paměti</span>
+                    <i class="fa-solid fa-memory text-slate-300"></i>
+                </h2>
+                <div id="variables-list" class="bg-slate-50 rounded-xl border border-slate-200 p-2.5 min-h-[60px] max-h-32 overflow-y-auto font-mono text-xs space-y-1">
+                    <span class="text-slate-400 italic">Žádné proměnné zatím nevznikly.</span>
+                </div>
+            </div>
+
+            <!-- Sekce 3: Konzole (Výstup programu) -->
+            <div class="flex-1 flex flex-col p-4 overflow-hidden bg-slate-900 text-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-terminal text-emerald-400"></i> Konzole výstupu
+                    </h2>
+                    <button onclick="clearConsole()" class="text-[11px] text-slate-400 hover:text-white transition">Vyčistit</button>
+                </div>
+                <div id="console-output" class="flex-1 overflow-y-auto font-mono text-xs space-y-1.5 pr-1">
+                    <div class="text-slate-400">Připraveno ke spuštění...</div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- VLASTNÍ MODÁLNÍ OKNO (Náhrada za alert/prompt/confirm) -->
+    <div id="custom-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 border border-slate-200 transform transition-all">
+            <h3 id="modal-title" class="text-base font-bold text-slate-800 mb-2">Vstup programu</h3>
+            <p id="modal-message" class="text-sm text-slate-600 mb-4">Zadejte hodnotu:</p>
+            <input type="text" id="modal-input" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm mb-4 focus:outline-none focus:border-blue-500 font-mono hidden">
+            <div class="flex justify-end gap-2">
+                <button id="modal-cancel" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Zrušit</button>
+                <button id="modal-confirm" class="px-4 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition shadow-sm">Potvrdit</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // DATOVÝ MODEL A STAV APLIKACE
+        // ==========================================
+        let nodes = [];
+        let edges = [];
+        let nextId = 1;
+
+        let selectedItem = null; // { type: 'node' | 'edge', id: number }
+        
+        // Stav pro posouvání a kreslení
+        let panOffset = { x: 0, y: 0 };
+        let isPanning = false;
+        let panStart = { x: 0, y: 0 };
+
+        let draggingNode = null;
+        let dragOffset = { x: 0, y: 0 };
+
+        let connectingFrom = null; // { nodeId: number, branch: 'default' | 'true' | 'false', startX: number, startY: number }
+
+        // Stav simulátoru
+        let simState = {
+            running: false,
+            currentNodeId: null,
+            variables: {},
+            timer: null,
+            stepsCount: 0
+        };
+
+        const svg = document.getElementById('diagram-svg');
+        const nodesLayer = document.getElementById('nodes-layer');
+        const edgesLayer = document.getElementById('edges-layer');
+        const tempEdge = document.getElementById('temp-edge');
+
+        // ==========================================
+        // INICIALIZACE A VZOROVÉ PŘÍKLADY
+        // ==========================================
+        window.onload = () => {
+            loadPreset('branching');
+            setupEventListeners();
+        };
+
+        function loadPreset(presetName) {
+            if (!presetName) return;
+            stopSimulation();
+            nodes = [];
+            edges = [];
+            nextId = 1;
+            selectedItem = null;
+            panOffset = { x: 0, y: 0 };
+            updateTransform();
+
+            if (presetName === 'sequence') {
+                // Posloupnost: Načti A, Načti B, C = A + B, Vypiš C
+                nodes = [
+                    { id: 1, type: 'start', x: 320, y: 50, text: 'START' },
+                    { id: 2, type: 'io', subtype: 'input', x: 320, y: 140, text: 'a' },
+                    { id: 3, type: 'io', subtype: 'input', x: 320, y: 230, text: 'b' },
+                    { id: 4, type: 'process', x: 320, y: 320, text: 'soucet = a + b' },
+                    { id: 5, type: 'io', subtype: 'output', x: 320, y: 410, text: '"Součet je: " + soucet' },
+                    { id: 6, type: 'end', x: 320, y: 500, text: 'KONEC' }
+                ];
+                edges = [
+                    { id: 101, from: 1, to: 2, branch: 'default' },
+                    { id: 102, from: 2, to: 3, branch: 'default' },
+                    { id: 103, from: 3, to: 4, branch: 'default' },
+                    { id: 104, from: 4, to: 5, branch: 'default' },
+                    { id: 105, from: 5, to: 6, branch: 'default' }
+                ];
+                nextId = 7;
+            } else if (presetName === 'branching') {
+                // Větvení: Sudé nebo liché číslo
+                nodes = [
+                    { id: 1, type: 'start', x: 340, y: 40, text: 'START' },
+                    { id: 2, type: 'io', subtype: 'input', x: 340, y: 130, text: 'cislo' },
+                    { id: 3, type: 'decision', x: 340, y: 240, text: 'cislo % 2 == 0' },
+                    { id: 4, type: 'io', subtype: 'output', x: 160, y: 360, text: '"Číslo je SUDÉ"' },
+                    { id: 5, type: 'io', subtype: 'output', x: 520, y: 360, text: '"Číslo je LICHÉ"' },
+                    { id: 6, type: 'end', x: 340, y: 470, text: 'KONEC' }
+                ];
+                edges = [
+                    { id: 101, from: 1, to: 2, branch: 'default' },
+                    { id: 102, from: 2, to: 3, branch: 'default' },
+                    { id: 103, from: 3, to: 4, branch: 'true' },
+                    { id: 104, from: 3, to: 5, branch: 'false' },
+                    { id: 105, from: 4, to: 6, branch: 'default' },
+                    { id: 106, from: 5, to: 6, branch: 'default' }
+                ];
+                nextId = 7;
+            } else if (presetName === 'loop') {
+                // Cyklus: Odpočítávání
+                nodes = [
+                    { id: 1, type: 'start', x: 340, y: 40, text: 'START' },
+                    { id: 2, type: 'process', x: 340, y: 130, text: 'i = 5' },
+                    { id: 3, type: 'decision', x: 340, y: 240, text: 'i > 0' },
+                    { id: 4, type: 'io', subtype: 'output', x: 150, y: 350, text: 'i' },
+                    { id: 5, type: 'process', x: 150, y: 450, text: 'i = i - 1' },
+                    { id: 6, type: 'io', subtype: 'output', x: 520, y: 350, text: '"START RAKETY!"' },
+                    { id: 7, type: 'end', x: 520, y: 450, text: 'KONEC' }
+                ];
+                edges = [
+                    { id: 101, from: 1, to: 2, branch: 'default' },
+                    { id: 102, from: 2, to: 3, branch: 'default' },
+                    { id: 103, from: 3, to: 4, branch: 'true' },
+                    { id: 104, from: 4, to: 5, branch: 'default' },
+                    { id: 105, from: 5, to: 3, branch: 'default' },
+                    { id: 106, from: 3, to: 6, branch: 'false' },
+                    { id: 107, from: 6, to: 7, branch: 'default' }
+                ];
+                nextId = 8;
+            }
+
+            document.getElementById('preset-select').value = "";
+            updatePropertiesPanel();
+            render();
+        }
+
+        // ==========================================
+        // PŘIDÁVÁNÍ A ÚPRAVA PRVKŮ
+        // ==========================================
+        function addNode(type) {
+            stopSimulation();
+            const rect = svg.getBoundingClientRect();
+            // Umístit zhruba doprostřed aktuálního pohledu s malým náhodným posunem
+            const centerX = (rect.width / 2) - panOffset.x + (Math.random() * 40 - 20);
+            const centerY = (rect.height / 2) - panOffset.y + (Math.random() * 40 - 20);
+
+            const defaults = {
+                start: { text: 'START' },
+                end: { text: 'KONEC' },
+                process: { text: 'x = 10' },
+                io: { text: 'x', subtype: 'output' },
+                decision: { text: 'x > 5' }
+            };
+
+            const newNode = {
+                id: nextId++,
+                type: type,
+                subtype: defaults[type].subtype || null,
+                x: Math.round(centerX / 10) * 10,
+                y: Math.round(centerY / 10) * 10,
+                text: defaults[type].text
+            };
+
+            nodes.push(newNode);
+            selectItem('node', newNode.id);
+            render();
+        }
+
+        function selectItem(type, id) {
+            selectedItem = { type, id };
+            updatePropertiesPanel();
+            render();
+        }
+
+        function deselectAll() {
+            selectedItem = null;
+            updatePropertiesPanel();
+            render();
+        }
+
+        function deleteSelected() {
+            if (!selectedItem) return;
+            stopSimulation();
+
+            if (selectedItem.type === 'node') {
+                const nodeId = selectedItem.id;
+                nodes = nodes.filter(n => n.id !== nodeId);
+                // Smazat i všechny připojené čáry
+                edges = edges.filter(e => e.from !== nodeId && e.to !== nodeId);
+            } else if (selectedItem.type === 'edge') {
+                edges = edges.filter(e => e.id !== selectedItem.id);
+            }
+
+            deselectAll();
+        }
+
+        function updatePropertiesPanel() {
+            const propEmpty = document.getElementById('prop-empty');
+            const propNode = document.getElementById('prop-node');
+            const propEdge = document.getElementById('prop-edge');
+            const btnDelete = document.getElementById('btn-delete-selected');
+
+            propEmpty.classList.add('hidden');
+            propNode.classList.add('hidden');
+            propEdge.classList.add('hidden');
+            btnDelete.classList.add('hidden');
+
+            if (!selectedItem) {
+                propEmpty.classList.remove('hidden');
+                return;
+            }
+
+            btnDelete.classList.remove('hidden');
+
+            if (selectedItem.type === 'edge') {
+                propEdge.classList.remove('hidden');
+                return;
+            }
+
+            const node = nodes.find(n => n.id === selectedItem.id);
+            if (!node) return;
+
+            propNode.classList.remove('hidden');
+            const typeNames = {
+                start: 'Začátek (Start)',
+                end: 'Konec programu',
+                process: 'Příkaz / Výpočet',
+                io: 'Vstup / Výstup',
+                decision: 'Podmínka (Větvení)'
+            };
+
+            document.getElementById('prop-node-type').textContent = typeNames[node.type];
+            document.getElementById('prop-node-text').value = node.text;
+
+            const ioWrap = document.getElementById('prop-io-subtype-wrap');
+            const hintEl = document.getElementById('prop-node-hint');
+            const labelTitle = document.getElementById('prop-label-title');
+
+            if (node.type === 'io') {
+                ioWrap.classList.remove('hidden');
+                document.getElementById('prop-io-subtype').value = node.subtype || 'output';
+                if (node.subtype === 'input') {
+                    labelTitle.textContent = 'Název proměnné pro uložení';
+                    hintEl.textContent = 'Např. "a" nebo "vek". Program se při běhu zeptá uživatele na hodnotu.';
+                } else {
+                    labelTitle.textContent = 'Co se má vypsat';
+                    hintEl.textContent = 'Text v uvozovkách ("Ahoj") nebo název proměnné (např. vysledek).';
+                }
+            } else {
+                ioWrap.classList.add('hidden');
+                if (node.type === 'process') {
+                    labelTitle.textContent = 'Příkaz přiřazení';
+                    hintEl.textContent = 'Např. "x = 5", "soucet = a + b" nebo "i = i + 1".';
+                } else if (node.type === 'decision') {
+                    labelTitle.textContent = 'Logická podmínka';
+                    hintEl.textContent = 'Použij ==, !=, <, >, <=, >=. Např. "vek >= 18" nebo "x == 0".';
+                } else {
+                    labelTitle.textContent = 'Popisek bloku';
+                    hintEl.textContent = 'Označení začátku nebo konce algoritmu.';
+                }
+            }
+        }
+
+        function updateSelectedNode() {
+            if (!selectedItem || selectedItem.type !== 'node') return;
+            const node = nodes.find(n => n.id === selectedItem.id);
+            if (!node) return;
+
+            node.text = document.getElementById('prop-node-text').value;
+            if (node.type === 'io') {
+                node.subtype = document.getElementById('prop-io-subtype').value;
+                updatePropertiesPanel(); // aktualizuje nápovědu
+            }
+            render();
+        }
+
+        // ==========================================
+        // VYKRESLOVÁNÍ (RENDER ENGINE)
+        // ==========================================
+        function getPortPositions(node) {
+            // Vrací souřadnice vstupních a výstupních bodů pro daný typ uzlu
+            const w = 150, h = 54;
+            if (node.type === 'start') {
+                return {
+                    in: null,
+                    outs: [{ branch: 'default', x: node.x, y: node.y + 25, label: '' }]
+                };
+            }
+            if (node.type === 'end') {
+                return {
+                    in: { x: node.x, y: node.y - 25 },
+                    outs: []
+                };
+            }
+            if (node.type === 'decision') {
+                // Kosočtverec: šířka 160, výška 90
+                return {
+                    in: { x: node.x, y: node.y - 45 },
+                    outs: [
+                        { branch: 'true', x: node.x - 80, y: node.y, label: 'ANO' },
+                        { branch: 'false', x: node.x + 80, y: node.y, label: 'NE' }
+                    ]
+                };
+            }
+            // Process a IO
+            return {
+                in: { x: node.x, y: node.y - h / 2 },
+                outs: [{ branch: 'default', x: node.x, y: node.y + h / 2, label: '' }]
+            };
+        }
+
+        function render() {
+            edgesLayer.innerHTML = '';
+            nodesLayer.innerHTML = '';
+
+            // 1. Vykreslení spojnic (hran)
+            edges.forEach(edge => {
+                const fromNode = nodes.find(n => n.id === edge.from);
+                const toNode = nodes.find(n => n.id === edge.to);
+                if (!fromNode || !toNode) return;
+
+                const fromPorts = getPortPositions(fromNode);
+                const toPorts = getPortPositions(toNode);
+                const startPort = fromPorts.outs.find(p => p.branch === edge.branch) || fromPorts.outs[0];
+                const endPort = toPorts.in;
+
+                if (!startPort || !endPort) return;
+
+                const pathD = calculateEdgePath(startPort, endPort, edge.branch, fromNode, toNode);
+                const isSelected = selectedItem && selectedItem.type === 'edge' && selectedItem.id === edge.id;
+
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', pathD);
+                path.setAttribute('class', `connection-line ${isSelected ? 'connection-selected' : ''}`);
+                path.setAttribute('marker-end', isSelected ? 'url(#arrowhead-selected)' : 'url(#arrowhead)');
+                
+                // Kliknutí na čáru ji vybere
+                path.addEventListener('mousedown', (e) => {
+                    e.stopPropagation();
+                    selectItem('edge', edge.id);
+                });
+
+                edgesLayer.appendChild(path);
+            });
+
+            // 2. Vykreslení bloků (uzlů)
+            nodes.forEach(node => {
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                const isSelected = selectedItem && selectedItem.type === 'node' && selectedItem.id === node.id;
+                const isActive = simState.running && simState.currentNodeId === node.id;
+
+                g.setAttribute('transform', `translate(${node.x}, ${node.y})`);
+                g.setAttribute('class', `${isSelected ? 'node-selected' : ''} ${isActive ? 'node-active' : ''}`);
+
+                // Tvar bloku podle typu
+                let shapeEl;
+                if (node.type === 'start' || node.type === 'end') {
+                    shapeEl = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                    shapeEl.setAttribute('x', -65);
+                    shapeEl.setAttribute('y', -25);
+                    shapeEl.setAttribute('width', 130);
+                    shapeEl.setAttribute('height', 50);
+                    shapeEl.setAttribute('rx', 25);
+                    shapeEl.setAttribute('fill', node.type === 'start' ? '#d1fae5' : '#ffe4e6');
+                    shapeEl.setAttribute('stroke', node.type === 'start' ? '#10b981' : '#f43f5e');
+                    shapeEl.setAttribute('stroke-width', '2.5');
+                } else if (node.type === 'process') {
+                    shapeEl = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                    shapeEl.setAttribute('x', -75);
+                    shapeEl.setAttribute('y', -27);
+                    shapeEl.setAttribute('width', 150);
+                    shapeEl.setAttribute('height', 54);
+                    shapeEl.setAttribute('rx', 8);
+                    shapeEl.setAttribute('fill', '#dbeafe');
+                    shapeEl.setAttribute('stroke', '#3b82f6');
+                    shapeEl.setAttribute('stroke-width', '2.5');
+                } else if (node.type === 'io') {
+                    // Kosodélník
+                    shapeEl = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                    shapeEl.setAttribute('points', '-65,-27 85,-27 65,27 -85,27');
+                    shapeEl.setAttribute('fill', '#f3e8ff');
+                    shapeEl.setAttribute('stroke', '#a855f7');
+                    shapeEl.setAttribute('stroke-width', '2.5');
+                } else if (node.type === 'decision') {
+                    // Kosočtverec
+                    shapeEl = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                    shapeEl.setAttribute('points', '0,-45 80,0 0,45 -80,0');
+                    shapeEl.setAttribute('fill', '#fef3c7');
+                    shapeEl.setAttribute('stroke', '#f59e0b');
+                    shapeEl.setAttribute('stroke-width', '2.5');
+                }
+
+                shapeEl.classList.add('node-shape');
+                
+                // Události pro výběr a přetahování bloku
+                shapeEl.addEventListener('mousedown', (e) => startNodeDrag(e, node));
+                shapeEl.addEventListener('touchstart', (e) => startNodeDrag(e, node), { passive: false });
+
+                g.appendChild(shapeEl);
+
+                // Popisek typu pro Vstup/Výstup (malý štítek nahoře)
+                if (node.type === 'io') {
+                    const badge = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    badge.setAttribute('x', 0);
+                    badge.setAttribute('y', -11);
+                    badge.setAttribute('text-anchor', 'middle');
+                    badge.setAttribute('font-size', '9');
+                    badge.setAttribute('font-weight', 'bold');
+                    badge.setAttribute('fill', '#7e22ce');
+                    badge.setAttribute('class', 'pointer-events-none uppercase');
+                    badge.textContent = node.subtype === 'input' ? 'NAČTI' : 'VYPIŠ';
+                    g.appendChild(badge);
+                }
+
+                // Hlavní text uvnitř bloku
+                const textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                textEl.setAttribute('x', 0);
+                textEl.setAttribute('y', node.type === 'io' ? 9 : 5);
+                textEl.setAttribute('text-anchor', 'middle');
+                textEl.setAttribute('font-size', '13');
+                textEl.setAttribute('font-weight', '600');
+                textEl.setAttribute('fill', '#1e293b');
+                textEl.setAttribute('class', 'pointer-events-none font-mono');
+                
+                // Zkrácení příliš dlouhého textu v zobrazení
+                let displayText = node.text || '';
+                if (displayText.length > 18) displayText = displayText.substring(0, 16) + '..';
+                textEl.textContent = displayText;
+                g.appendChild(textEl);
+
+                // Vykreslení připojovacích bodů (portů)
+                const ports = getPortPositions(node);
+
+                // Vstupní port (nahoře)
+                if (ports.in) {
+                    const inCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    inCircle.setAttribute('cx', ports.in.x - node.x);
+                    inCircle.setAttribute('cy', ports.in.y - node.y);
+                    inCircle.setAttribute('r', 5);
+                    inCircle.setAttribute('fill', '#ffffff');
+                    inCircle.setAttribute('stroke', '#64748b');
+                    inCircle.setAttribute('stroke-width', '2');
+                    inCircle.classList.add('port');
+                    // Umožnit puštění čáry přímo na vstupní port
+                    inCircle.dataset.nodeId = node.id;
+                    inCircle.dataset.portType = 'in';
+                    g.appendChild(inCircle);
+                }
+
+                // Výstupní porty
+                ports.outs.forEach(out => {
+                    const relX = out.x - node.x;
+                    const relY = out.y - node.y;
+
+                    const outCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    outCircle.setAttribute('cx', relX);
+                    outCircle.setAttribute('cy', relY);
+                    outCircle.setAttribute('r', 6);
+                    
+                    // Barva podle větve
+                    let portColor = '#3b82f6';
+                    if (out.branch === 'true') portColor = '#10b981';
+                    if (out.branch === 'false') portColor = '#ef4444';
+
+                    outCircle.setAttribute('fill', portColor);
+                    outCircle.setAttribute('stroke', '#ffffff');
+                    outCircle.setAttribute('stroke-width', '2');
+                    outCircle.classList.add('port');
+
+                    // Začátek tažení spojnice
+                    outCircle.addEventListener('mousedown', (e) => startConnection(e, node, out));
+                    outCircle.addEventListener('touchstart', (e) => startConnection(e, node, out), { passive: false });
+
+                    g.appendChild(outCircle);
+
+                    // Popisek ANO / NE u větvení
+                    if (out.label) {
+                        const lbl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                        lbl.setAttribute('x', out.branch === 'true' ? relX - 18 : relX + 18);
+                        lbl.setAttribute('y', relY - 8);
+                        lbl.setAttribute('text-anchor', 'middle');
+                        lbl.setAttribute('font-size', '10');
+                        lbl.setAttribute('font-weight', 'bold');
+                        lbl.setAttribute('fill', portColor);
+                        lbl.setAttribute('class', 'pointer-events-none');
+                        lbl.textContent = out.label;
+                        g.appendChild(lbl);
+                    }
+                });
+
+                nodesLayer.appendChild(g);
+            });
+        }
+
+        // Výpočet pěkné křivky pro šipku (zvládá i zpětné smyčky cyklů)
+        function calculateEdgePath(start, end, branch, fromNode, toNode) {
+            const dx = end.x - start.x;
+            const dy = end.y - start.y;
+
+            // Pokud šipka vede nahoru (cyklus zpět), uděláme oblouk bokem, aby nešla přes bloky
+            if (end.y <= start.y + 10) {
+                const offsetX = (fromNode.x <= toNode.x) ? -120 : 120;
+                const midX = Math.min(start.x, end.x) + offsetX;
+                if (offsetX > 0) {
+                    const maxX = Math.max(start.x, end.x) + 120;
+                    return `M ${start.x} ${start.y} C ${maxX} ${start.y}, ${maxX} ${end.y}, ${end.x} ${end.y}`;
+                }
+                return `M ${start.x} ${start.y} C ${midX} ${start.y}, ${midX} ${end.y}, ${end.x} ${end.y}`;
+            }
+
+            // Větvení do stran (ANO / NE)
+            if (branch === 'true' || branch === 'false') {
+                return `M ${start.x} ${start.y} C ${start.x + (branch === 'true' ? -50 : 50)} ${start.y}, ${end.x} ${end.y - 50}, ${end.x} ${end.y}`;
+            }
+
+            // Klasická svislá Bézierova křivka
+            const ctrlOffset = Math.max(Math.abs(dy) * 0.5, 40);
+            return `M ${start.x} ${start.y} C ${start.x} ${start.y + ctrlOffset}, ${end.x} ${end.y - ctrlOffset}, ${end.x} ${end.y}`;
+        }
+
+        // ==========================================
+        // INTERAKCE MYŠÍ A DOTYKEM (Drag, Connect, Pan)
+        // ==========================================
+        function getClientCoords(e) {
+            if (e.touches && e.touches.length > 0) {
+                return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }
+            return { x: e.clientX, y: e.clientY };
+        }
+
+        function getSvgCoords(clientX, clientY) {
+            const rect = svg.getBoundingClientRect();
+            return {
+                x: clientX - rect.left - panOffset.x,
+                y: clientY - rect.top - panOffset.y
+            };
+        }
+
+        function startNodeDrag(e, node) {
+            e.stopPropagation();
+            if (e.type === 'touchstart') e.preventDefault();
+            
+            selectItem('node', node.id);
+            const coords = getClientCoords(e);
+            const svgPos = getSvgCoords(coords.x, coords.y);
+            
+            draggingNode = node;
+            dragOffset = {
+                x: svgPos.x - node.x,
+                y: svgPos.y - node.y
+            };
+        }
+
+        function startConnection(e, node, port) {
+            e.stopPropagation();
+            if (e.type === 'touchstart') e.preventDefault();
+
+            connectingFrom = {
+                nodeId: node.id,
+                branch: port.branch,
+                startX: port.x,
+                startY: port.y
+            };
+
+            tempEdge.setAttribute('d', `M ${port.x} ${port.y} L ${port.x} ${port.y}`);
+            tempEdge.classList.remove('hidden');
+        }
+
+        function setupEventListeners() {
+            // Pohyb po plátně
+            const onMove = (e) => {
+                const coords = getClientCoords(e);
+
+                if (draggingNode) {
+                    const svgPos = getSvgCoords(coords.x, coords.y);
+                    // Přichytávání k mřížce po 10px pro úhlednost
+                    draggingNode.x = Math.round((svgPos.x - dragOffset.x) / 10) * 10;
+                    draggingNode.y = Math.round((svgPos.y - dragOffset.y) / 10) * 10;
+                    render();
+                } else if (connectingFrom) {
+                    const svgPos = getSvgCoords(coords.x, coords.y);
+                    tempEdge.setAttribute('d', `M ${connectingFrom.startX} ${connectingFrom.startY} L ${svgPos.x} ${svgPos.y}`);
+                } else if (isPanning) {
+                    panOffset.x = coords.x - panStart.x;
+                    panOffset.y = coords.y - panStart.y;
+                    updateTransform();
+                }
+            };
+
+            // Ukončení akce
+            const onUp = (e) => {
+                if (draggingNode) {
+                    draggingNode = null;
+                }
+
+                if (connectingFrom) {
+                    tempEdge.classList.add('hidden');
+                    
+                    // Zjistit, nad jakým prvkem jsme pustili myš/prst
+                    let clientX, clientY;
+                    if (e.changedTouches && e.changedTouches.length > 0) {
+                        clientX = e.changedTouches[0].clientX;
+                        clientY = e.changedTouches[0].clientY;
+                    } else {
+                        clientX = e.clientX;
+                        clientY = e.clientY;
+                    }
+
+                    const svgPos = getSvgCoords(clientX, clientY);
+                    // Najít nejbližší cílový uzel (mimo výchozího)
+                    const targetNode = nodes.find(n => {
+                        if (n.id === connectingFrom.nodeId || n.type === 'start') return false;
+                        return Math.abs(n.x - svgPos.x) < 85 && Math.abs(n.y - svgPos.y) < 50;
+                    });
+
+                    if (targetNode) {
+                        // Odstranit případnou starou čáru ze stejného výstupního portu
+                        edges = edges.filter(edge => !(edge.from === connectingFrom.nodeId && edge.branch === connectingFrom.branch));
+                        
+                        edges.push({
+                            id: nextId++,
+                            from: connectingFrom.nodeId,
+                            to: targetNode.id,
+                            branch: connectingFrom.branch
+                        });
+                        render();
+                    }
+
+                    connectingFrom = null;
+                }
+
+                isPanning = false;
+            };
+
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('touchmove', onMove, { passive: false });
+            window.addEventListener('mouseup', onUp);
+            window.addEventListener('touchend', onUp);
+
+            // Posouvání celého plátna (Panning) při kliknutí na prázdné místo
+            svg.addEventListener('mousedown', (e) => {
+                if (e.target === svg) {
+                    deselectAll();
+                    isPanning = true;
+                    panStart = { x: e.clientX - panOffset.x, y: e.clientY - panOffset.y };
+                }
+            });
+
+            // Klávesové zkratky (Delete pro smazání)
+            window.addEventListener('keydown', (e) => {
+                // Ignorovat, pokud uživatel píše do textového pole
+                if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
+                
+                if (e.key === 'Delete' || e.key === 'Backspace') {
+                    deleteSelected();
+                }
+            });
+        }
+
+        function updateTransform() {
+            const transformStr = `translate(${panOffset.x}, ${panOffset.y})`;
+            edgesLayer.setAttribute('transform', transformStr);
+            nodesLayer.setAttribute('transform', transformStr);
+            tempEdge.setAttribute('transform', transformStr);
+        }
+
+        function resetPan() {
+            panOffset = { x: 0, y: 0 };
+            updateTransform();
+        }
+
+        // ==========================================
+        // SIMULÁTOR A INTERPRETER ALGORITMU
+        // ==========================================
+        function logConsole(msg, type = 'info') {
+            const consoleEl = document.getElementById('console-output');
+            const line = document.createElement('div');
+            
+            if (type === 'error') {
+                line.className = 'text-rose-400 font-semibold';
+                line.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-1"></i> ${msg}`;
+            } else if (type === 'output') {
+                line.className = 'text-emerald-300 font-bold bg-emerald-950/50 px-2 py-1 rounded border-l-2 border-emerald-400';
+                line.textContent = `> ${msg}`;
+            } else if (type === 'system') {
+                line.className = 'text-blue-400 italic';
+                line.textContent = msg;
+            } else {
+                line.className = 'text-slate-300';
+                line.textContent = msg;
+            }
+
+            consoleEl.appendChild(line);
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        function clearConsole() {
+            document.getElementById('console-output').innerHTML = '';
+        }
+
+        function updateVariablesUI() {
+            const listEl = document.getElementById('variables-list');
+            const keys = Object.keys(simState.variables);
+            if (keys.length === 0) {
+                listEl.innerHTML = '<span class="text-slate-400 italic">Žádné proměnné zatím nevznikly.</span>';
+                return;
+            }
+
+            listEl.innerHTML = keys.map(k => {
+                const val = simState.variables[k];
+                const displayVal = typeof val === 'string' ? `"${val}"` : val;
+                return `<div class="flex justify-between items-center bg-white px-2 py-1 rounded border border-slate-200">
+                    <span class="font-bold text-blue-600">${k}</span>
+                    <span class="text-slate-800">${displayVal}</span>
+                </div>`;
+            }).join('');
+        }
+
+        function initSimulation() {
+            const startNode = nodes.find(n => n.type === 'start');
+            if (!startNode) {
+                logConsole('Chyba: Diagram neobsahuje blok START!', 'error');
+                return false;
+            }
+
+            clearConsole();
+            simState = {
+                running: true,
+                currentNodeId: startNode.id,
+                variables: {},
+                timer: null,
+                stepsCount: 0
+            };
+
+            document.getElementById('btn-stop').disabled = false;
+            updateVariablesUI();
+            logConsole('Program spuštěn...', 'system');
+            render();
+            return true;
+        }
+
+        function startSimulation() {
+            if (!simState.running) {
+                if (!initSimulation()) return;
+            }
+            if (simState.timer) clearInterval(simState.timer);
+            
+            // Spustit automatické krokování každých 650 ms
+            simState.timer = setInterval(() => {
+                stepSimulation(true);
+            }, 650);
+        }
+
+        function stopSimulation() {
+            if (simState.timer) {
+                clearInterval(simState.timer);
+                simState.timer = null;
+            }
+            simState.running = false;
+            simState.currentNodeId = null;
+            document.getElementById('btn-stop').disabled = true;
+            render();
+        }
+
+        // Bezpečné vyhodnocení výrazu s aktuálními proměnnými
+        function evaluateExpression(expr, vars) {
+            // Nahrazení názvů proměnných jejich hodnotami
+            const varNames = Object.keys(vars);
+            const varValues = Object.values(vars);
+            
+            // Vytvoření funkce s parametry odpovídajícími proměnným
+            const fn = new Function(...varNames, `return (${expr});`);
+            return fn(...varValues);
+        }
+
+        async function stepSimulation(isAuto = false) {
+            if (!simState.running) {
+                if (!initSimulation()) return;
+                if (!isAuto) return; // První klik na Krok jen zvýrazní START
+            }
+
+            // Ochrana proti nekonečné smyčce
+            simState.stepsCount++;
+            if (simState.stepsCount > 500) {
+                logConsole('Program zastaven: Překročen limit 500 kroků (pravděpodobně nekonečný cyklus).', 'error');
+                stopSimulation();
+                return;
+            }
+
+            const currentNode = nodes.find(n => n.id === simState.currentNodeId);
+            if (!currentNode) {
+                stopSimulation();
+                return;
+            }
+
+            let nextBranch = 'default';
+
+            try {
+                if (currentNode.type === 'start') {
+                    // Jen přejde dál
+                } 
+                else if (currentNode.type === 'end') {
+                    logConsole('Program úspěšně skončil.', 'system');
+                    stopSimulation();
+                    return;
+                } 
+                else if (currentNode.type === 'process') {
+                    // Očekává formát: promenna = vyraz
+                    const parts = currentNode.text.split('=');
+                    if (parts.length < 2) throw new Error(`Neplatný příkaz "${currentNode.text}". Použij např. x = 5`);
+                    
+                    const varName = parts[0].trim();
+                    const expr = parts.slice(1).join('=').trim();
+                    
+                    if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(varName)) {
+                        throw new Error(`Neplatný název proměnné "${varName}"`);
+                    }
+
+                    const result = evaluateExpression(expr, simState.variables);
+                    simState.variables[varName] = result;
+                    updateVariablesUI();
+                } 
+                else if (currentNode.type === 'io') {
+                    if (currentNode.subtype === 'input') {
+                        // Pozastavit automatický běh po dobu zadávání vstupu
+                        const wasAuto = !!simState.timer;
+                        if (wasAuto) clearInterval(simState.timer);
+
+                        const varName = currentNode.text.trim();
+                        if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(varName)) {
+                            throw new Error(`Neplatný název proměnné pro vstup: "${varName}"`);
+                        }
+
+                        const userInput = await showModalInput(`Zadejte hodnotu pro proměnnou "${varName}":`);
+                        if (userInput === null) {
+                            logConsole('Zadávání zrušeno uživatelem.', 'error');
+                            stopSimulation();
+                            return;
+                        }
+
+                        // Převést na číslo, pokud je to číslo
+                        const numVal = Number(userInput);
+                        simState.variables[varName] = (userInput.trim() !== '' && !isNaN(numVal)) ? numVal : userInput;
+                        updateVariablesUI();
+                        logConsole(`Načteno: ${varName} = ${simState.variables[varName]}`);
+
+                        if (wasAuto) startSimulation();
+                    } else {
+                        // Výstup
+                        const val = evaluateExpression(currentNode.text, simState.variables);
+                        logConsole(val, 'output');
+                    }
+                } 
+                else if (currentNode.type === 'decision') {
+                    const condResult = Boolean(evaluateExpression(currentNode.text, simState.variables));
+                    nextBranch = condResult ? 'true' : 'false';
+                    logConsole(`Podmínka (${currentNode.text}) -> ${condResult ? 'ANO' : 'NE'}`);
+                }
+
+                // Najít navazující šipku
+                const nextEdge = edges.find(e => e.from === currentNode.id && e.branch === nextBranch);
+                if (!nextEdge) {
+                    const branchText = nextBranch === 'true' ? ' (větev ANO)' : (nextBranch === 'false' ? ' (větev NE)' : '');
+                    throw new Error(`Chybí navazující šipka z bloku "${currentNode.text}"${branchText}!`);
+                }
+
+                simState.currentNodeId = nextEdge.to;
+                render();
+
+            } catch (err) {
+                logConsole(`Chyba v bloku "${currentNode.text}": ${err.message}`, 'error');
+                stopSimulation();
+            }
+        }
+
+        // ==========================================
+        // MODÁLNÍ OKNA (Vstup & Potvrzení)
+        // ==========================================
+        function showModalInput(message) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('custom-modal');
+                const titleEl = document.getElementById('modal-title');
+                const msgEl = document.getElementById('modal-message');
+                const inputEl = document.getElementById('modal-input');
+                const btnCancel = document.getElementById('modal-cancel');
+                const btnConfirm = document.getElementById('modal-confirm');
+
+                titleEl.textContent = 'Vstup programu';
+                msgEl.textContent = message;
+                inputEl.value = '';
+                inputEl.classList.remove('hidden');
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                inputEl.focus();
+
+                const cleanup = () => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    btnConfirm.onclick = null;
+                    btnCancel.onclick = null;
+                    inputEl.onkeydown = null;
+                };
+
+                btnConfirm.onclick = () => {
+                    const val = inputEl.value;
+                    cleanup();
+                    resolve(val);
+                };
+
+                btnCancel.onclick = () => {
+                    cleanup();
+                    resolve(null);
+                };
+
+                inputEl.onkeydown = (e) => {
+                    if (e.key === 'Enter') btnConfirm.click();
+                    if (e.key === 'Escape') btnCancel.click();
+                };
+            });
+        }
+
+        function confirmClear() {
+            const modal = document.getElementById('custom-modal');
+            const titleEl = document.getElementById('modal-title');
+            const msgEl = document.getElementById('modal-message');
+            const inputEl = document.getElementById('modal-input');
+            const btnCancel = document.getElementById('modal-cancel');
+            const btnConfirm = document.getElementById('modal-confirm');
+
+            titleEl.textContent = 'Vymazat plátno?';
+            msgEl.textContent = 'Opravdu chceš smazat celý vývojový diagram? Tato akce nelze vrátit.';
+            inputEl.classList.add('hidden');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                btnConfirm.onclick = null;
+                btnCancel.onclick = null;
+            };
+
+            btnConfirm.onclick = () => {
+                cleanup();
+                loadPreset('empty');
+            };
+
+            btnCancel.onclick = cleanup;
+        }
+
+        // ==========================================
+        // EXPORT DIAGRAMU DO PNG
+        // ==========================================
+        function exportPNG() {
+            if (nodes.length === 0) {
+                logConsole('Plátno je prázdné, není co exportovat.', 'error');
+                return;
+            }
+
+            // Vypočítat ohraničení všech uzlů pro ořez obrázku
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            nodes.forEach(n => {
+                if (n.x - 100 < minX) minX = n.x - 100;
+                if (n.y - 70 < minY) minY = n.y - 70;
+                if (n.x + 100 > maxX) maxX = n.x + 100;
+                if (n.y + 70 > maxY) maxY = n.y + 70;
+            });
+
+            const width = maxX - minX + 40;
+            const height = maxY - minY + 40;
+
+            // Klonovat SVG a upravit viewBox
+            const clonedSvg = svg.cloneNode(true);
+            clonedSvg.setAttribute('viewBox', `${minX - 20} ${minY - 20} ${width} ${height}`);
+            clonedSvg.setAttribute('width', width);
+            clonedSvg.setAttribute('height', height);
+            
+            // Resetovat případný pan posun v klonu
+            clonedSvg.querySelector('#edges-layer').removeAttribute('transform');
+            clonedSvg.querySelector('#nodes-layer').removeAttribute('transform');
+
+            // Přidat bílé pozadí
+            const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            bgRect.setAttribute('x', minX - 20);
+            bgRect.setAttribute('y', minY - 20);
+            bgRect.setAttribute('width', width);
+            bgRect.setAttribute('height', height);
+            bgRect.setAttribute('fill', '#ffffff');
+            clonedSvg.insertBefore(bgRect, clonedSvg.firstChild);
+
+            // Vložit základní styly přímo do SVG pro správné vykreslení
+            const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+            style.textContent = `
+                text { font-family: sans-serif; }
+                .connection-line { fill: none; stroke: #64748b; stroke-width: 2.5; }
+            `;
+            clonedSvg.insertBefore(style, clonedSvg.firstChild);
+
+            const svgData = new XMLSerializer().serializeToString(clonedSvg);
+            const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(svgBlob);
+
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = width * 2; // Vyšší rozlišení (Retina)
+                canvas.height = height * 2;
+                const ctx = canvas.getContext('2d');
+                ctx.scale(2, 2);
+                ctx.drawImage(img, 0, 0);
+                URL.revokeObjectURL(url);
+
+                const pngUrl = canvas.toDataURL('image/png');
+                const downloadLink = document.createElement('a');
+                downloadLink.href = pngUrl;
+                downloadLink.download = 'vyvojovy-diagram.png';
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+                logConsole('Diagram byl stažen jako obrázek PNG.', 'system');
+            };
+            img.src = url;
+        }
+    </script>
+</body>
+</html>
