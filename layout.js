@@ -1,12 +1,3 @@
-(function nactiStyly() {
-  if (!document.querySelector('link[href="style.css"]')) {
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = 'style.css';
-    document.head.appendChild(link);
-  }
-})();
-
 function normalizujKlic(hodnota) {
   return String(hodnota ?? '').trim().toLowerCase();
 }
