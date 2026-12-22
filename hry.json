@@ -58,5 +58,15 @@
     "popis" : "Navrhni a ověř vývojový diagram vlastních algoritmů",
     "cesta" : "hry/vyvojove-diagramy/index.html",
     "autor" : "Jakub Matys"
+},
+    {
+    "slug": "noty-na-osnove",
+    "nazev" : "Notová osnova",
+    "kategorie": "algoritmizace",
+    "trida" : ["1. ročník", "2. ročník", "3. ročník", "4. ročník", "5. ročník", "6. ročník", "7. ročník", "8. ročník", "9. ročník"],
+    "predmet": "Hudební výchova",
+    "popis" : "Zafixuj si polohu not na notové osnově a houslového a basového klíče",
+    "cesta" : "hry/noty/index.html",
+    "autor" : "Julie Feixová"
 }
 ]
